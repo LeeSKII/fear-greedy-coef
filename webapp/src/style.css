@@ -89,6 +89,20 @@ table.matrix tr:hover td { background: rgba(36, 105, 212, 0.05); }
 
 .footer-note { text-align: center; color: var(--muted); font-size: 12px; margin-top: 20px; line-height: 1.8; }
 
+/* ---------- ETF 标的视图 ---------- */
+.etf-stats { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.tag-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.tag-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  border: 1px solid var(--border); border-radius: 999px;
+  padding: 3px 10px; font-size: 12px; background: #fff;
+  cursor: pointer; color: var(--text); font-variant-numeric: tabular-nums;
+}
+.tag-chip .cnt { color: var(--muted); font-size: 11px; }
+.tag-chip:hover { border-color: #2469d4; }
+.tag-chip.active { border-color: #2469d4; background: rgba(36, 105, 212, 0.08); }
+table.matrix td.fgi-v { font-weight: 600; font-variant-numeric: tabular-nums; }
+
 /* ---------- 移动端适配 ---------- */
 @media (max-width: 768px) {
   #app { padding: 10px 10px 30px; }

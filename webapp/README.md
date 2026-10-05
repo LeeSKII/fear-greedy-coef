@@ -25,13 +25,14 @@ npm run preview                              # http://localhost:4173
 | 快照条 | 最新交易日、13指数平均恐贪、极端分区家数、ETF/个股宽度净值、B信号数、数据源状态 |
 | 恐贪矩阵 | 13指数×15日 FGI 热力(红=贪婪 绿=恐惧),环比/乖离/分区/信号徽章,点击行联动详情 |
 | 指数详情 | K线+MA20 蜡烛图 / FGI 曲线(±60/±20 阈值线 + B/S 信号三角)/ 当期因子值与 CRITIC 权重 |
+| ETF 标的贪恐 | etf-coef 项目 97 只交易标的 × 近13日 FGI 热力,主题标签筛选(32标签),最恐慌在前排序,信号徽章;同标的 ETF 与指数 FGI 可直接对照(如 510300↔沪深300,差<2) |
 | 市场宽度 | 全市场 ETF / 个股 贪恐家数堆叠面积图(2026以来) |
 | 模型切换 | CRITIC 客观权重(默认)/ 等权 |
 
 ### 移动端适配
 
 - 视口 <768px:快照卡 2 列栅格、详情因子侧栏堆叠至图表下方、图表高度收紧;
-- 视口 <480px:热力矩阵仅显示最近 6 个交易日(环比/乖离等列保留在表内横向滚动区,粘性指数列不透明背景遮挡);
+- 视口 <480px:热力矩阵仅显示最近 6 个交易日(环比/乖离等列保留在表内横向滚动区,粘性指数列不透明背景遮挡);ETF 标的表同理(<768px 10列、<480px 6列热力,名称列粘性);
 - 桌面端(≥768px)布局不变;图表随窗口缩放自动 resize。
 
 ## 数据管道
@@ -43,13 +44,25 @@ npm run preview                              # http://localhost:4173
 - **计算**:CRITIC 客观权重版(最佳公式)+ 等权版,含 compare/deviation/分区/H-S-C-B 信号;
 - **产物**:`public/data/overview.json`(矩阵+信号)、`breadth.json`(宽度序列)、`history/{code}.json`×13(全历史OHLC/FGI/因子/权重/信号)。
 
+### ETF 标的统计(`etf_fgi.py`,读取同级 etf-coef 项目)
+
+```bash
+python etf_fgi.py            # 97只ETF贪恐统计 -> webapp/public/data/etf_fgi.json
+python etf_fgi.py --check    # 附带 同标的ETF vs 13指数 对照校验
+```
+
+- **数据源(只读)**:`../etf-coef/data/kline/daily_full.json`(腾讯 qfq 日线,由 etf-coef 的 `analysis/update_kline.py` 维护)+ 名称表;US10Y(收益率)与上市不足150日的 ETF 自动排除并注明;
+- **同一公式,新标的**:四因子不变,CRITIC 权重仍取 13 指数面板滚动权重,ETF 与指数 FGI 可直接对比;等权版同步输出,近 21 日历史写入 JSON(前端按视口裁剪显示);
+- **主题标签**:98 只显式映射(红利/半导体/医药/军工/…32标签,见 `TAG_MAP`),新标的走关键词兜底;
+- **更新顺序**:先在 etf-coef 跑 `python analysis/update_kline.py`,再跑本脚本(ETF 部分独立于 `pipeline.py`,缺失时主视图不受影响)。
+
 ### 定时更新(Windows 计划任务,每交易日 16:30)
 
 ```bat
 schtasks /create /tn "FGI-Pipeline" /tr "python E:\PersonCode\fear-greedy-coef\webapp\pipeline.py" /sc weekly /d MON,TUE,WED,THU,FRI /st 16:30
 ```
 
-删除:`schtasks /delete /tn "FGI-Pipeline" /f`
+删除:`schtasks /delete /tn "FGI-Pipeline" /f`(ETF 统计如需同跑,把命令换成 `cmd /c "python …pipeline.py && python …etf_fgi.py"`)
 
 ## 目录结构
 
@@ -60,7 +73,7 @@ webapp/
 ├── src/                 # Vue3+TS 源码
 │   ├── App.vue          # 布局与状态(模型切换/选中指数)
 │   ├── api.ts / types.ts
-│   └── components/      # MarketSnapshot / HeatMatrix / IndexDetail / BreadthChart
+│   └── components/      # MarketSnapshot / HeatMatrix / IndexDetail / BreadthChart / EtfPanel
 ├── dist/                # 构建产物(纯静态)
 └── shots/               # 验收截图
 ```

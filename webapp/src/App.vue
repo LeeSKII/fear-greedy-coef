@@ -1,14 +1,16 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
-import type { Overview, Breadth, History, ModelName } from './types'
-import { loadOverview, loadBreadth, loadHistory } from './api'
+import type { Overview, Breadth, History, ModelName, EtfFgi } from './types'
+import { loadOverview, loadBreadth, loadHistory, loadEtfFgi } from './api'
 import MarketSnapshot from './components/MarketSnapshot.vue'
 import HeatMatrix from './components/HeatMatrix.vue'
 import IndexDetail from './components/IndexDetail.vue'
 import BreadthChart from './components/BreadthChart.vue'
+import EtfPanel from './components/EtfPanel.vue'
 
 const overview = ref<Overview | null>(null)
 const breadth = ref<Breadth | null>(null)
+const etf = ref<EtfFgi | null>(null)
 const model = ref<ModelName>('critic')
 const selectedCode = ref<string>('')
 const historyMap = ref<Record<string, History>>({})
@@ -26,6 +28,9 @@ Promise.all([loadOverview(), loadBreadth()])
     selectedCode.value = rows[0]?.code ?? ''
   })
   .catch((e: unknown) => { error.value = String(e) })
+
+// ETF 标的数据独立加载:缺失(未跑 etf_fgi.py)不影响主视图
+loadEtfFgi().then((e) => { etf.value = e }).catch(() => {})
 
 watch(selectedCode, async (code) => {
   if (!code || historyMap.value[code]) return
@@ -55,6 +60,11 @@ watch(selectedCode, async (code) => {
 
   <div class="card" v-if="currentHistory">
     <IndexDetail :history="currentHistory" :model="model" />
+  </div>
+
+  <div class="card" v-if="etf">
+    <h3>ETF 标的贪恐 <span class="muted">(etf-coef 交易标的 · 主题标签跟踪 · 点击标签筛选)</span></h3>
+    <EtfPanel :data="etf" :model="model" />
   </div>
 
   <div class="card" v-if="breadth">

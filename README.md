@@ -40,7 +40,8 @@ python fg_model.py --chart output/fig.png   # 出对比图
 ## 文档
 
 - **[METHODOLOGY.md](METHODOLOGY.md)** —— 完整方法学:数据、因子数学定义、计算式权重(等权/CRITIC)与拟合复刻权重的设计依据、交叉验证、信号状态机、残差分析与局限。
-- **[webapp/](webapp/)** —— 纯静态数据看板(Vite + Vue 3 + TypeScript + ECharts):热力矩阵/指数详情/市场宽度,`python webapp/pipeline.py` 抽数,详见 [webapp/README.md](webapp/README.md)。
+- **[etf_fgi.py](etf_fgi.py)** —— ETF 标的贪恐统计:读取同级 etf-coef 项目的 97 只交易标的(腾讯qfq日线),同一套因子+13指数CRITIC权重计算每只 ETF 的 FGI,按 32 个主题标签聚合,输出 `webapp/public/data/etf_fgi.json`;同标的 ETF 与指数对照差<2(如 510300↔沪深300)。
+- **[webapp/](webapp/)** —— 纯静态数据看板(Vite + Vue 3 + TypeScript + ECharts):热力矩阵/指数详情/ETF标的(标签筛选)/市场宽度,`python webapp/pipeline.py` + `python etf_fgi.py` 抽数,详见 [webapp/README.md](webapp/README.md)。
 - `work/` —— 研究全流程脚本(相关性探索 → 285 打分假设空间搜索 → 权重方案对比 → 锁定公式)。
 - `output/validation_*.csv` —— 各模型逐样本(站点 vs 模型)对照明细。
 

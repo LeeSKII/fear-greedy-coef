@@ -55,6 +55,55 @@ export interface Breadth {
   stock_fear: number[]
 }
 
+export interface EtfRow {
+  code: string
+  name: string
+  tag: string
+  fgi: number
+  fgi_equal: number
+  compare: number | null
+  deviation: number
+  zone: string
+  signal: Signal
+  signal_label: string
+  last_date: string
+  dates: string[]
+  fgi_hist: number[]
+  fgi_equal_hist: number[]
+  signals: Signal[]
+}
+
+export interface EtfTagStat {
+  tag: string
+  count: number
+  avg_fgi: number
+  min_fgi: number
+  max_fgi: number
+  extreme_fear: number
+  extreme_greed: number
+}
+
+export interface EtfExcluded {
+  code: string
+  name: string
+  reason: string
+}
+
+export interface EtfFgi {
+  generated_at: string
+  kline_last_date: string
+  source: string
+  weights_last: Record<FactorKey, number>
+  stats: {
+    etf_count: number
+    avg_fgi: number
+    zones: Record<string, number>
+    excluded: EtfExcluded[]
+  }
+  tags: EtfTagStat[]
+  etfs: EtfRow[]
+}
+
 export const SIGNAL_META: Record<Signal, { label: string; short: string; color: string; bg: string }> = {
   B: { label: '开/买入', short: '开', color: '#e74c3c', bg: '#fdecea' },
   S: { label: '关/卖出', short: '关', color: '#27ae60', bg: '#eafaf1' },
