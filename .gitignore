@@ -1,0 +1,19 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Node / 前端构建产物(可 npm run build 重建)
+node_modules/
+webapp/dist/
+
+# 数据缓存(可由 pipeline.py / 行情接口重建)
+kline/
+
+# 抓取的站点前端包(逆向分析用的大文件证据,非源码)
+work/app.js
+
+# 系统
+.DS_Store
+Thumbs.db
+.zcode/
