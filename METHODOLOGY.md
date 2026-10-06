@@ -116,7 +116,7 @@ CRITIC 在样本外目标日算出的权重约为 pos250 0.31 / bollz 0.21 / rsi
 
 另测过 **IC 加权**(按因子对横截面前瞻收益的预测力赋权,R²=0.75):不适用——它优化的是收益预测而非情绪度量,会把 52 周位置这类慢因子错误清零,弃用。
 
-**搜索过程关键中间结论**(完整复现脚本在 `work/`):
+**搜索过程关键中间结论**:
 
 - CNN 原版长窗动量(价格/MA125 的 250 日分位数)在 A 股暴跌段拟合崩溃(R²=-2.1),说明站点实际使用**短周期、快反应**因子;
 - 纯 RSI 族振荡器即可达 R²≈0.79;加入波动率标准化动量与 52 周位置后跃升至 0.92+;
@@ -179,19 +179,19 @@ deviation(t) = FGI(t) − MA5(FGI)(t)       # 对自身5日均线的乖离
 
 ```bash
 # 验证(对照 data/ 下站点官方值)
-python fg_model.py --validate                 # 等权模型(默认,零参数)
-python fg_model.py --validate --model critic  # CRITIC客观权重(数据计算)
-python fg_model.py --validate --model simplex # 拟合复刻版(对照用)
+python scripts/fg_model.py --validate                 # 等权模型(默认,零参数)
+python scripts/fg_model.py --validate --model critic  # CRITIC客观权重(数据计算)
+python scripts/fg_model.py --validate --model simplex # 拟合复刻版(对照用)
 
 # 实时计算(拉取最新K线)
-python fg_model.py                            # 最近10日恐贪表 + 最新信号
-python fg_model.py --days 30 --chart out.png  # 30日 + 出图
+python scripts/fg_model.py                            # 最近10日恐贪表 + 最新信号
+python scripts/fg_model.py --days 30 --chart out.png  # 30日 + 出图
 ```
 
 Python API:
 
 ```python
-from fg_model import fetch_klines, compute_fgi, add_signals
+from scripts.fg_model import fetch_klines, compute_fgi, add_signals   # 仓库根目录运行
 frames = fetch_klines()               # 13指数日K(自动缓存)
 L = compute_fgi(frames, "equal")      # "equal"|"critic"|"simplex"|"free"
 L = add_signals(L)                    # 附加 H/S/C/B 信号
@@ -201,17 +201,13 @@ L = add_signals(L)                    # 附加 H/S/C/B 信号
 
 ```
 fear-greedy-coef/
-├── data/                        # 站点提取的原始数据(输入)
-├── kline/klines.json            # 指数日K缓存
-├── work/                        # 研究过程脚本(探索/搜索/拟合,可复现全流程)
-│   ├── explore.py               #   相关性探索
-│   ├── bigsearch.py             #   285打分库×变换族搜索
-│   ├── nnlsfit.py / xsearch.py / simplex_fit.py / lockin.py
-│   └── ...
-├── output/
-│   ├── validation.csv           # 逐样本: 站点值 vs 模型值 vs 因子
-│   └── fgi_comparison.png       # 13指数对比图
-├── fg_model.py                  # 生产级计算模块(最终交付)
+├── scripts/
+│   ├── fg_model.py              #   核心计算模块: 因子/权重/FGI/信号(唯一模型实现)
+│   ├── pipeline.py              #   13指数数据管道 -> webapp/public/data/*.json
+│   └── etf_fgi.py               #   ETF标的贪恐统计(etf-coef标的,标签聚合)
+├── data/                        # 站点提取的原始数据(输入,只读)
+├── kline/klines.json            # 指数日K缓存(gitignore)
+├── webapp/                      # 纯前端看板(Vite+Vue3+TS;数据JSON由根目录管道生成)
 ├── METHODOLOGY.md               # 本文档
 └── README.md
 ```

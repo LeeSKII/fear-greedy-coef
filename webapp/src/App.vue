@@ -3,10 +3,9 @@ import { ref, computed, watch } from 'vue'
 import type { Overview, Breadth, History, ModelName, EtfFgi } from './types'
 import { loadOverview, loadBreadth, loadHistory, loadEtfFgi } from './api'
 import MarketSnapshot from './components/MarketSnapshot.vue'
-import HeatMatrix from './components/HeatMatrix.vue'
+import MatrixPanel from './components/MatrixPanel.vue'
 import IndexDetail from './components/IndexDetail.vue'
 import BreadthChart from './components/BreadthChart.vue'
-import EtfPanel from './components/EtfPanel.vue'
 
 const overview = ref<Overview | null>(null)
 const breadth = ref<Breadth | null>(null)
@@ -54,17 +53,13 @@ watch(selectedCode, async (code) => {
   <MarketSnapshot v-if="overview && breadth" :overview="overview" :breadth="breadth" :model="model" />
 
   <div class="card" v-if="modelData">
-    <h3>恐贪矩阵 <span class="muted">(点击行查看详情,红=贪婪 绿=恐惧)</span></h3>
-    <HeatMatrix :data="modelData" :selected="selectedCode" @select="selectedCode = $event" />
+    <h3>贪恐矩阵 <span class="muted">(13指数 + ETF标的合并 · 带「指」标记行点击查看详情 · 标签筛选)</span></h3>
+    <MatrixPanel :etf="etf" :matrix="modelData" :model="model" :selected="selectedCode"
+                 @select="selectedCode = $event" />
   </div>
 
   <div class="card" v-if="currentHistory">
     <IndexDetail :history="currentHistory" :model="model" />
-  </div>
-
-  <div class="card" v-if="etf">
-    <h3>ETF 标的贪恐 <span class="muted">(etf-coef 交易标的 · 主题标签跟踪 · 点击标签筛选)</span></h3>
-    <EtfPanel :data="etf" :model="model" />
   </div>
 
   <div class="card" v-if="breadth">

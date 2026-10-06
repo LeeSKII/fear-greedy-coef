@@ -5,8 +5,8 @@
 抽取数据 -> 用最佳公式(CRITIC客观权重)/等权两套模型计算 -> 输出前端 JSON。
 
 用法:
-    python webapp/pipeline.py                 # 默认最近15日概览
-    python webapp/pipeline.py --days 30
+    python scripts/pipeline.py                 # 默认最近15日概览
+    python scripts/pipeline.py --days 30
 
 输出(webapp/public/data/):
     overview.json          两套模型的 13指数×N日 FGI矩阵 + 最新信号/分区
@@ -14,17 +14,16 @@
     history/{code}.json    各指数全历史: OHLC/MA20/FGI/因子/权重/信号
 """
 from __future__ import annotations
-import argparse, json, os, sys, datetime
+import argparse, json, os, datetime
 import numpy as np
 import pandas as pd
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.dirname(HERE)
-sys.path.insert(0, ROOT)
+HERE = os.path.dirname(os.path.abspath(__file__))          # scripts/
+ROOT = os.path.dirname(HERE)                               # 仓库根目录
 from fg_model import (fetch_klines, compute_fgi, add_signals, zone, SIGNAL_LABEL,
                       INDICES, market_breadth, FACTORS)  # noqa: E402
 
-OUT = os.path.join(HERE, "public", "data")
+OUT = os.path.join(ROOT, "webapp", "public", "data")
 
 # ---------------- 宽度数据:站点公开API优先,本地CSV回退 ----------------
 def fetch_breadth_online(timeout=15) -> pd.DataFrame | None:

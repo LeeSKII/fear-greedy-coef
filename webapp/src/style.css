@@ -102,6 +102,13 @@ table.matrix tr:hover td { background: rgba(36, 105, 212, 0.05); }
 .tag-chip:hover { border-color: #2469d4; }
 .tag-chip.active { border-color: #2469d4; background: rgba(36, 105, 212, 0.08); }
 table.matrix td.fgi-v { font-weight: 600; font-variant-numeric: tabular-nums; }
+.idx-mark {
+  display: inline-block; margin-left: 4px; padding: 0 4px; border-radius: 4px;
+  background: rgba(36, 105, 212, 0.1); color: #2469d4; font-size: 10px; font-style: normal;
+}
+td.idx-tag { color: #2469d4; font-size: 12px; }
+table.matrix tr.no-click { cursor: default; }
+table.matrix tr.no-click:hover td { background: transparent; }
 
 /* ---------- 移动端适配 ---------- */
 @media (max-width: 768px) {
@@ -129,4 +136,10 @@ table.matrix td.fgi-v { font-weight: 600; font-variant-numeric: tabular-nums; }
   .snap-grid { grid-template-columns: repeat(2, 1fr); }
   .chart { height: 380px; }
   .cell { min-width: 34px; font-size: 11px; }
+}
+
+/* 横屏手机:屏幕高度小,收紧图表避免一屏只见图例 */
+@media (max-height: 520px) and (orientation: landscape) {
+  .chart { height: 300px; }
+  .snap-grid { grid-template-columns: repeat(3, 1fr); }
 }

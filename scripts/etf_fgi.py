@@ -2,10 +2,12 @@
 """
 ETF 标的贪恐指数统计
 ====================
-读取同级 etf-coef 项目的交易标的(98只A股ETF + US10Y)与其日线母本(腾讯qfq日线,
-由 etf-coef 的 analysis/update_kline.py 维护),套用本项目的恐贪模型——同一套四因子
+读取同级 etf-coef 项目的交易标的与其日线母本(腾讯qfq日线,由 etf-coef 的
+analysis/update_kline.py 维护),套用本项目的恐贪模型——同一套四因子
 (pos250/bollz/rsi6c/shz10a) + 13指数面板 CRITIC 滚动权重 + H/S/C/B 信号状态机——
 统计每只 ETF 的贪恐数值,并按主题标签(红利/半导体/医药/...)聚合。
+与13指数同基准的重复ETF(510300/510050/510880等9只)在源头剔除(记入排除清单,
+其日线帧保留仅供 --check 对照),产物为去重后的 88 只。
 
 「同一公式,新标的」:权重仍取 13 指数面板的 CRITIC 滚动权重(与主模型完全一致),
 保证 ETF 贪恐值与指数贪贪值可直接对比(如 510300 ↔ 沪深300指数);等权版本同时输出。
@@ -13,27 +15,27 @@ ETF 日线早于指数权重面板起点的部分回退等权(仅影响信号状
 US10Y 为收益率序列、上市不足150日的ETF 因子窗口不足,均排除并在结果中注明。
 
 用法(仓库根目录运行):
-    python etf_fgi.py             # 控制台标签统计 + webapp/public/data/etf_fgi.json
-    python etf_fgi.py --check     # 附带 与13指数对照的合理性校验(同标的ETF vs 指数)
+    python scripts/etf_fgi.py             # 控制台标签统计 + webapp/public/data/etf_fgi.json
+    python scripts/etf_fgi.py --check     # 附带 与13指数对照的合理性校验(同标的ETF vs 指数)
 
 数据依赖(只读,不修改 etf-coef 任何文件):
     ../etf-coef/data/kline/daily_full.json            日线母本 [date,o,c,h,l,v]
     ../etf-coef/webapp/public/data/etfs.json          标的名称
 """
 from __future__ import annotations
-import argparse, json, os, sys, datetime
+import argparse, json, os, datetime
 import numpy as np
 import pandas as pd
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, HERE)
+HERE = os.path.dirname(os.path.abspath(__file__))          # scripts/
+ROOT = os.path.dirname(HERE)                               # 仓库根目录
 from fg_model import (fetch_klines, factor_scores, critic_weights_panel,   # noqa: E402
                       trend_signal, zone, SIGNAL_LABEL, FACTORS, INDICES)
 
-ETF_COEF = os.path.normpath(os.path.join(os.path.dirname(HERE), "etf-coef"))
+ETF_COEF = os.path.normpath(os.path.join(os.path.dirname(ROOT), "etf-coef"))
 DAILY = os.path.join(ETF_COEF, "data", "kline", "daily_full.json")
 NAMES = os.path.join(ETF_COEF, "webapp", "public", "data", "etfs.json")
-OUT_JSON = os.path.join(HERE, "webapp", "public", "data", "etf_fgi.json")
+OUT_JSON = os.path.join(ROOT, "webapp", "public", "data", "etf_fgi.json")
 
 MIN_BARS = 150          # pos250 因子 min_periods=120,再留余量
 HIST_DAYS = 21          # JSON 内保留的近端日数(热力/走势)
@@ -112,12 +114,21 @@ def tag_of(code: str, name: str) -> str:
             return tag
     return "其他"
 
+# 与13指数同基准的ETF:直接剔除(webapp合并矩阵以指数行展示同基准贪贪值)
+INDEX_DUP = {
+    "510050": ("000016.SH", "上证50"),   "510300": ("000300.SH", "沪深300"),
+    "510500": ("000905.SH", "中证500"),  "512100": ("000852.SH", "中证1000"),
+    "588000": ("000688.SH", "科创50"),   "159915": ("399006.SZ", "创业板指"),
+    "159949": ("399673.SZ", "创业板50"), "510210": ("000001.SH", "上证指数"),
+    "510880": ("000015.SH", "红利指数"),
+}
+
 # ---------------- 数据加载 ----------------
-def load_etf_universe() -> tuple[dict[str, pd.DataFrame], dict[str, str], list[dict]]:
-    """返回 (K线帧, 名称表, 排除清单)"""
+def load_etf_universe() -> tuple[dict[str, pd.DataFrame], dict[str, str], list[dict], dict[str, pd.DataFrame]]:
+    """返回 (K线帧, 名称表, 排除清单, 同基准重复帧仅供--check对照)"""
     bars = json.load(open(DAILY, encoding="utf-8"))
     names = {e["code"]: e["name"] for e in json.load(open(NAMES, encoding="utf-8"))}
-    frames, excluded = {}, []
+    frames, excluded, dup_frames = {}, [], {}
     for code, rows in bars.items():
         if code == "US10Y":
             excluded.append({"code": code, "name": names.get(code, "美国10年期国债收益率"),
@@ -133,8 +144,13 @@ def load_etf_universe() -> tuple[dict[str, pd.DataFrame], dict[str, str], list[d
         df = (df.dropna(subset=["close"])
                 .drop_duplicates(subset="date", keep="last")
                 .sort_values("date").set_index("date"))
+        if code in INDEX_DUP:
+            excluded.append({"code": code, "name": names.get(code, code),
+                             "reason": f"与13指数同基准({INDEX_DUP[code][1]}),指数侧已展示"})
+            dup_frames[code] = df          # 不入产物,仅 --check 对照用
+            continue
         frames[code] = df
-    return frames, names, excluded
+    return frames, names, excluded, dup_frames
 
 # ---------------- 计算 ----------------
 def compute_etf_fgi(frames: dict[str, pd.DataFrame], Wmat: pd.DataFrame) -> pd.DataFrame:
@@ -159,22 +175,24 @@ def compute_etf_fgi(frames: dict[str, pd.DataFrame], Wmat: pd.DataFrame) -> pd.D
         rows.append(out.reset_index(drop=True))
     return pd.concat(rows, ignore_index=True)
 
-# ---------------- 校验:同标的 ETF vs 指数 ----------------
+# ---------------- 校验:同标的 ETF vs 指数(用剔除的重复帧即时计算) ----------------
 PAIRS = [("510300", "000300.SH"), ("510050", "000016.SH"), ("510500", "000905.SH"),
          ("512100", "000852.SH"), ("588000", "000688.SH"), ("159915", "399006.SZ"),
          ("159949", "399673.SZ"), ("510210", "000001.SH"), ("510880", "000015.SH")]
 
-def cross_check(L: pd.DataFrame, idx_frames: dict, Wmat: pd.DataFrame):
+def _last_fgi(S: pd.DataFrame, Wmat: pd.DataFrame) -> float:
+    Wd = Wmat.reindex(S.index).ffill().fillna(0.25)
+    return float(np.clip((S[FACTORS].fillna(0).values * Wd[FACTORS].values).sum(axis=1)[-1], -100, 100))
+
+def cross_check(dup_frames: dict, idx_frames: dict, Wmat: pd.DataFrame):
     print("\n=== 合理性校验: 同标的 ETF vs 指数(CRITIC模型最新值) ===")
     iscores = {c: factor_scores(df) for c, df in idx_frames.items()}
     print(f"{'ETF':<8}{'指数':<12}{'ETF FGI':>9}{'指数FGI':>9}{'差':>7}")
     for etf, idx in PAIRS:
-        if etf not in L.code.values:
+        if etf not in dup_frames:
             continue
-        S = iscores[idx]
-        Wd = Wmat.reindex(S.index).ffill().fillna(0.25)
-        ifgi = np.clip((S[FACTORS].fillna(0).values * Wd[FACTORS].values).sum(axis=1)[-1], -100, 100)
-        efgi = L[L.code == etf].FGI.iloc[-1]
+        efgi = _last_fgi(factor_scores(dup_frames[etf]), Wmat)
+        ifgi = _last_fgi(iscores[idx], Wmat)
         print(f"{etf:<8}{INDICES[idx][1]:<12}{efgi:>9.1f}{ifgi:>9.1f}{efgi-ifgi:>7.1f}")
 
 # ---------------- 输出 ----------------
@@ -219,8 +237,8 @@ def build_json(L: pd.DataFrame, names: dict, excluded: list, kline_last: str,
     }
 
 def main(check: bool = False):
-    frames, names, excluded = load_etf_universe()
-    print(f"[标的] {len(frames)} 只ETF纳入,{len(excluded)} 项排除: "
+    frames, names, excluded, dup_frames = load_etf_universe()
+    print(f"[标的] {len(frames)} 只ETF纳入;剔除 {len(excluded)} 项: "
           + "; ".join(f"{e['code']}({e['reason']})" for e in excluded))
     idx_frames = fetch_klines(use_cache=True)
     Wmat = critic_weights_panel({c: factor_scores(df) for c, df in idx_frames.items()})
@@ -230,7 +248,7 @@ def main(check: bool = False):
 
     L = compute_etf_fgi(frames, Wmat)
     if check:
-        cross_check(L, idx_frames, Wmat)
+        cross_check(dup_frames, idx_frames, Wmat)
 
     j = build_json(L, names, excluded, kline_last, weights_last)
     os.makedirs(os.path.dirname(OUT_JSON), exist_ok=True)
@@ -243,7 +261,7 @@ def main(check: bool = False):
     print(tdf.to_string(index=False))
     st = j["stats"]
     print(f"\n全景: 平均FGI={st['avg_fgi']}  分区={st['zones']}")
-    print("\n=== 最恐慌 TOP10 ===")
+    print(f"\n=== 最恐慌 TOP10 ===")
     for e in j["etfs"][:10]:
         print(f"  {e['code']} {e['name']:<14} [{e['tag']}] FGI={e['fgi']:>7.1f} "
               f"{e['zone']} {e['signal']}")

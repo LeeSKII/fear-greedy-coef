@@ -3,6 +3,7 @@ import { ref, onMounted, onBeforeUnmount, watch, computed } from 'vue'
 import * as echarts from 'echarts'
 import type { History, ModelName, FactorKey } from '../types'
 import { FACTOR_LABELS, SIGNAL_META } from '../types'
+import { useViewportChange } from '../useViewport'
 
 const props = defineProps<{ history: History; model: ModelName }>()
 
@@ -111,14 +112,9 @@ function render() {
 }
 
 function onResize() { chart?.resize() }
-onMounted(() => {
-  render()
-  window.addEventListener('resize', onResize)
-})
-onBeforeUnmount(() => {
-  window.removeEventListener('resize', onResize)
-  chart?.dispose()
-})
+useViewportChange(onResize)
+onMounted(() => { render() })
+onBeforeUnmount(() => { chart?.dispose(); chart = null })
 watch(() => [props.history, props.model], render)
 </script>
 

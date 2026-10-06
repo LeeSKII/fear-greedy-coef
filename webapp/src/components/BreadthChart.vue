@@ -2,6 +2,7 @@
 import { ref, onMounted, onBeforeUnmount } from 'vue'
 import * as echarts from 'echarts'
 import type { Breadth } from '../types'
+import { useViewportChange } from '../useViewport'
 
 const props = defineProps<{ breadth: Breadth }>()
 const el = ref<HTMLDivElement>()
@@ -50,8 +51,9 @@ function render() {
   }, { notMerge: true })
 }
 function onResize() { chart?.resize() }
-onMounted(() => { render(); window.addEventListener('resize', onResize) })
-onBeforeUnmount(() => { window.removeEventListener('resize', onResize); chart?.dispose() })
+useViewportChange(onResize)
+onMounted(() => { render() })
+onBeforeUnmount(() => { chart?.dispose(); chart = null })
 </script>
 
 <template>

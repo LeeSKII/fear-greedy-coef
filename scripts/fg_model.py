@@ -22,9 +22,9 @@ ETF 恐贪指数(Fear & Greed Index)计算模型
     deviation = FGI_t − MA5(FGI)_t   (站点乖离字段,09-29/09-30验证误差<0.01)
 
 用法:
-    python fg_model.py                       # 等权模型,最近10日恐贪表
-    python fg_model.py --model critic        # CRITIC客观权重
-    python fg_model.py --validate            # 用 data/ 站点数据回测验证
+    python scripts/fg_model.py                       # 等权模型,最近10日恐贪表
+    python scripts/fg_model.py --model critic        # CRITIC客观权重
+    python scripts/fg_model.py --validate            # 用 data/ 站点数据回测验证
     python fg_model.py --chart out.png
 """
 from __future__ import annotations
@@ -32,8 +32,9 @@ import argparse, json, os, time
 import numpy as np
 import pandas as pd
 
-HERE = os.path.dirname(os.path.abspath(__file__))
-KLINE_CACHE = os.path.join(HERE, "kline", "klines.json")
+HERE = os.path.dirname(os.path.abspath(__file__))          # scripts/
+ROOT = os.path.dirname(HERE)                               # 仓库根目录
+KLINE_CACHE = os.path.join(ROOT, "kline", "klines.json")
 
 INDICES = {
     "000016.SH": ("sh000016", "上证50"),   "399673.SZ": ("sz399673", "创业板50"),
@@ -108,7 +109,7 @@ def factor_scores(df: pd.DataFrame) -> pd.DataFrame:
 
 def market_breadth(sent_csv: str | None = None) -> pd.Series:
     """全市场个股贪恐净占比×100,来自站点 market_sentiment_series.csv(可选)"""
-    p = sent_csv or os.path.join(HERE, "data", "market_sentiment_series.csv")
+    p = sent_csv or os.path.join(ROOT, "data", "market_sentiment_series.csv")
     if not os.path.exists(p):
         return pd.Series(dtype=float)
     s = pd.read_csv(p, encoding="utf-8-sig").set_index("date")
@@ -243,9 +244,9 @@ def zone(fgi: float) -> str:
 
 # ---------------- 验证 ----------------
 def validate(model: str = "equal"):
-    mat = pd.read_csv(os.path.join(HERE, "data", "fear_greed_matrix.csv"),
+    mat = pd.read_csv(os.path.join(ROOT, "data", "fear_greed_matrix.csv"),
                       encoding="utf-8-sig").set_index("index_code").drop(columns=["index_name"])
-    raw = pd.read_csv(os.path.join(HERE, "data", "fear_greed_raw.csv"), encoding="utf-8-sig")
+    raw = pd.read_csv(os.path.join(ROOT, "data", "fear_greed_raw.csv"), encoding="utf-8-sig")
     frames = fetch_klines(use_cache=True)
     br = market_breadth()
     L = compute_fgi(frames, model, br)
@@ -273,7 +274,7 @@ def validate(model: str = "equal"):
     sg = pd.DataFrame(sg_rows)
     acc = (sg.signal == sg.site_sig).mean()
     print(f"信号状态机准确率(基于站点FGI序列): {acc:.3f} ({(sg.signal==sg.site_sig).sum()}/{len(sg)})")
-    out = os.path.join(HERE, "output", f"validation_{model}.csv")
+    out = os.path.join(ROOT, "output", f"validation_{model}.csv")
     os.makedirs(os.path.dirname(out), exist_ok=True)
     mg.to_csv(out, index=False, encoding="utf-8-sig")
     print("明细已保存:", out)
@@ -294,7 +295,7 @@ def make_chart(path: str, model: str = "equal"):
     ncol = 5
     nrow = (n + ncol - 1)//ncol
     fig, axes = plt.subplots(nrow, ncol, figsize=(17, 3.0*nrow), sharex=True)
-    mat = pd.read_csv(os.path.join(HERE, "data", "fear_greed_matrix.csv"),
+    mat = pd.read_csv(os.path.join(ROOT, "data", "fear_greed_matrix.csv"),
                       encoding="utf-8-sig").set_index("index_code").drop(columns=["index_name"])
     for ax, code in zip(axes.ravel(), codes):
         g = L[L.code == code].tail(90)

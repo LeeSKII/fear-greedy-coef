@@ -1,0 +1,162 @@
+<script setup lang="ts">
+import { ref, computed } from 'vue'
+import type { EtfFgi, ModelData, ModelName, Signal } from '../types'
+import { SIGNAL_META } from '../types'
+import { useViewportWidth } from '../useViewport'
+
+// 合并矩阵:13指数(overview)+ ETF标的(etf_fgi;与指数同基准的重复ETF已在数据层剔除)
+const props = defineProps<{ etf: EtfFgi | null; matrix: ModelData; model: ModelName; selected: string }>()
+const emit = defineEmits<{ (e: 'select', code: string): void }>()
+
+const activeTag = ref('全部')
+
+// 小屏只展示最近几日热力,避免横向挤压(保留 overflow-x 兜底);旋转后自动重算
+const winW = useViewportWidth()
+const maxCols = computed(() =>
+  winW.value < 480 ? 6 : winW.value < 768 ? 10 : winW.value < 1100 ? 11 : 13)
+
+interface Row {
+  kind: 'index' | 'etf'
+  code: string
+  name: string
+  tag: string
+  fgi: number
+  compare: number | null
+  signal: Signal
+  signalLabel: string
+  dateMap: Record<string, number>
+}
+
+const rows = computed<Row[]>(() => {
+  const idx: Row[] = props.matrix.rows.map((r) => {
+    const m: Record<string, number> = {}
+    props.matrix.dates.forEach((d, i) => { if (r.fgi[i] != null) m[d] = r.fgi[i] })
+    return {
+      kind: 'index', code: r.code, name: r.name, tag: '指数',
+      fgi: r.fgi[r.fgi.length - 1] ?? 0, compare: r.compare,
+      signal: r.signal, signalLabel: r.signal_label, dateMap: m,
+    }
+  })
+  const etfs: Row[] = (props.etf?.etfs ?? []).map((e) => {
+    const hist = props.model === 'critic' ? e.fgi_hist : e.fgi_equal_hist
+    const now = props.model === 'critic' ? e.fgi : e.fgi_equal
+    const m: Record<string, number> = {}
+    e.dates.forEach((d, i) => { if (hist[i] != null) m[d] = hist[i] })
+    return {
+      kind: 'etf', code: e.code, name: e.name, tag: e.tag,
+      fgi: now, compare: e.compare,
+      signal: e.signal, signalLabel: e.signal_label, dateMap: m,
+    }
+  })
+  return [...idx, ...etfs].sort((a, b) => a.fgi - b.fgi)   // 最恐慌在前
+})
+
+const headerDates = computed(() => props.matrix.dates.slice(-maxCols.value))
+const shown = computed(() =>
+  rows.value.filter((r) => activeTag.value === '全部' || r.tag === activeTag.value))
+
+const tagStats = computed(() => {
+  const g = new Map<string, { count: number; sum: number }>()
+  for (const r of rows.value) {
+    const t = g.get(r.tag) ?? { count: 0, sum: 0 }
+    t.count++; t.sum += r.fgi; g.set(r.tag, t)
+  }
+  return [...g.entries()]
+    .map(([tag, { count, sum }]) => ({ tag, count, avg: sum / count }))
+    .sort((a, b) => a.avg - b.avg)
+})
+
+const stats = computed(() => {
+  const all = rows.value
+  return {
+    indexCount: all.filter((r) => r.kind === 'index').length,
+    etfCount: all.filter((r) => r.kind === 'etf').length,
+    avg: all.reduce((s, r) => s + r.fgi, 0) / (all.length || 1),
+    extremeFear: all.filter((r) => r.fgi <= -60).length,
+    extremeGreed: all.filter((r) => r.fgi >= 60).length,
+  }
+})
+
+function cellColor(v: number | undefined): { background: string; color: string } {
+  const x = v ?? 0
+  const a = Math.min(Math.abs(x), 100) / 100 * 0.82 + 0.08
+  const bg = x >= 0 ? `rgba(231, 76, 60, ${a.toFixed(2)})` : `rgba(39, 174, 96, ${a.toFixed(2)})`
+  const fg = Math.abs(x) > 45 ? '#fff' : 'rgba(0,0,0,0.75)'
+  return { background: bg, color: fg }
+}
+const fmt = (v: number) => (v > 0 ? '+' : '') + v.toFixed(0)
+function zoneOf(v: number): string {
+  return v >= 60 ? '极度贪婪' : v >= 20 ? '贪婪' : v > -20 ? '中性' : v > -60 ? '恐惧' : '极度恐惧'
+}
+function tagAvgColor(v: number): string {
+  return v >= 20 ? '#e74c3c' : v > -20 ? '#8494a6' : '#27ae60'
+}
+</script>
+
+<template>
+  <div>
+    <div class="etf-stats">
+      <span class="chip">指数 <b>{{ stats.indexCount }}</b></span>
+      <span class="chip">ETF <b>{{ stats.etfCount }}</b> 只</span>
+      <span class="chip">平均FGI <b :class="stats.avg >= 0 ? 'pos' : 'neg'">{{
+        stats.avg.toFixed(1) }}</b></span>
+      <span class="chip">极度恐惧 <b class="neg">{{ stats.extremeFear }}</b></span>
+      <span class="chip">极度贪婪 <b class="pos">{{ stats.extremeGreed }}</b></span>
+      <span class="chip">K线截止 <b>{{ etf?.kline_last_date ?? '' }}</b></span>
+    </div>
+
+    <div class="tag-chips">
+      <button class="tag-chip" :class="{ active: activeTag === '全部' }" @click="activeTag = '全部'">
+        全部 <span class="cnt">{{ rows.length }}</span>
+      </button>
+      <button v-for="t in tagStats" :key="t.tag" class="tag-chip"
+              :class="{ active: activeTag === t.tag }" @click="activeTag = t.tag"
+              :title="`${t.tag} · ${t.count}只 · 均值${t.avg.toFixed(1)}`">
+        {{ t.tag }} <span class="cnt">{{ t.count }}</span>
+        <b :style="{ color: tagAvgColor(t.avg) }">{{ t.avg > 0 ? '+' : '' }}{{ t.avg.toFixed(0) }}</b>
+      </button>
+    </div>
+
+    <div style="overflow-x: auto;">
+      <table class="matrix etf-table">
+        <thead>
+          <tr>
+            <th class="name">标的</th>
+            <th>标签</th>
+            <th v-for="d in headerDates" :key="d">{{ d.slice(5) }}</th>
+            <th>FGI</th>
+            <th>环比</th>
+            <th>分区</th>
+            <th>信号</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="r in shown" :key="r.kind + r.code"
+              :class="{ selected: r.kind === 'index' && r.code === selected, 'no-click': r.kind !== 'index' }"
+              @click="r.kind === 'index' && emit('select', r.code)">
+            <td class="name">
+              <b>{{ r.name }}</b> <span class="muted">{{ r.code }}</span>
+              <i v-if="r.kind === 'index'" class="idx-mark" title="指数(点击查看详情)">指</i>
+            </td>
+            <td :class="r.kind === 'index' ? 'idx-tag' : 'muted'">{{ r.tag }}</td>
+            <td v-for="d in headerDates" :key="d">
+              <span v-if="r.dateMap[d] !== undefined" class="cell" :style="cellColor(r.dateMap[d])">{{
+                fmt(r.dateMap[d]) }}</span>
+            </td>
+            <td class="fgi-v" :class="r.fgi >= 0 ? 'pos' : 'neg'">{{ r.fgi.toFixed(1) }}</td>
+            <td :class="(r.compare ?? 0) >= 0 ? 'pos' : 'neg'">{{
+              (r.compare ?? 0) > 0 ? '+' : '' }}{{ (r.compare ?? 0).toFixed(0) }}</td>
+            <td class="muted">{{ zoneOf(r.fgi) }}</td>
+            <td><span class="badge" :style="{ background: SIGNAL_META[r.signal].color }"
+                      :title="r.signalLabel">{{ SIGNAL_META[r.signal].short }}</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <p class="muted" style="margin: 10px 0 0;">
+      排序:最恐慌在前 · 热力为近 {{ headerDates.length }} 个交易日 {{ model === 'critic' ? 'CRITIC' : '等权' }}模型 FGI ·
+      带「指」标记的行点击查看详情 · 与13指数同基准的重复ETF已删除
+    </p>
+  </div>
+</template>

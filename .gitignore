@@ -10,8 +10,9 @@ webapp/dist/
 # 数据缓存(可由 pipeline.py / 行情接口重建)
 kline/
 
-# 抓取的站点前端包(逆向分析用的大文件证据,非源码)
-work/app.js
+# 开发期产物(可重新生成)
+webapp/shots/
+output/
 
 # 系统
 .DS_Store
