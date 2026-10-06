@@ -53,7 +53,7 @@ watch(selectedCode, async (code) => {
   <MarketSnapshot v-if="overview && breadth" :overview="overview" :breadth="breadth" :model="model" />
 
   <div class="card" v-if="modelData">
-    <h3>贪恐矩阵 <span class="muted">(13指数 + ETF标的合并 · 带「指」标记行点击查看详情 · 标签筛选)</span></h3>
+    <h3>贪恐矩阵 <span class="muted">(13指数 + ETF标的合并 · 点击任意行查看详情 · 标签筛选)</span></h3>
     <MatrixPanel :etf="etf" :matrix="modelData" :model="model" :selected="selectedCode"
                  @select="selectedCode = $event" />
   </div>

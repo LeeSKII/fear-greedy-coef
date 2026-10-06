@@ -23,7 +23,7 @@ npm run preview                              # http://localhost:4173
 | 区块 | 内容 |
 |---|---|
 | 快照条 | 最新交易日、13指数平均恐贪、极端分区家数、ETF/个股宽度净值、B信号数、数据源状态 |
-| 贪恐矩阵 | 13指数 + 88只ETF标的合并一张表(共101行):近13日 FGI 热力(红=贪婪 绿=恐惧)、环比/分区/信号徽章、最恐慌在前排序;标签chips筛选(指数/32个主题标签);带「指」标记行点击联动详情。与13指数同基准的重复ETF(510300/510050等9只)已在数据源头剔除 |
+| 贪恐矩阵 | 13指数 + 88只ETF标的合并一张表(共101行):近13日 FGI 热力(红=贪婪 绿=恐惧)、环比/分区/信号徽章、最恐慌在前排序;标签chips筛选(指数/32个主题标签);**点击任意行**查看 K线+贪恐曲线+因子权重 详情(ETF详情历史 `etf_history/*.json` ×88,近750根)。与13指数同基准的重复ETF(510300/510050等9只)已在数据源头剔除 |
 | 指数详情 | K线+MA20 蜡烛图 / FGI 曲线(±60/±20 阈值线 + B/S 信号三角)/ 当期因子值与 CRITIC 权重 |
 | 市场宽度 | 全市场 ETF / 个股 贪恐家数堆叠面积图(2026以来) |
 | 模型切换 | CRITIC 客观权重(默认)/ 等权 |
@@ -42,7 +42,7 @@ npm run preview                              # http://localhost:4173
 - **行情**:腾讯公开接口(13指数日K,500根),失败回退 `kline/klines.json` 缓存;
 - **宽度**:招财小站公开接口 `/api/data/home`(ETF/个股贪恐家数),与本地 `data/market_sentiment_series.csv` 合并;
 - **计算**:CRITIC 客观权重版(最佳公式)+ 等权版,含 compare/deviation/分区/H-S-C-B 信号;
-- **产物**:`public/data/overview.json`(矩阵+信号)、`breadth.json`(宽度序列)、`history/{code}.json`×13(全历史OHLC/FGI/因子/权重/信号)。
+- **产物**:`public/data/overview.json`(矩阵+信号)、`breadth.json`(宽度序列)、`history/{code}.json`×13(指数全历史);`etf_fgi.py` 另产出 `etf_fgi.json` + `etf_history/{code}.json`×88(ETF近750根历史,同schema)。
 
 ### ETF 标的统计(`etf_fgi.py`,读取同级 etf-coef 项目)
 

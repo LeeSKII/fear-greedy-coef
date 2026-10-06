@@ -102,13 +102,7 @@ table.matrix tr:hover td { background: rgba(36, 105, 212, 0.05); }
 .tag-chip:hover { border-color: #2469d4; }
 .tag-chip.active { border-color: #2469d4; background: rgba(36, 105, 212, 0.08); }
 table.matrix td.fgi-v { font-weight: 600; font-variant-numeric: tabular-nums; }
-.idx-mark {
-  display: inline-block; margin-left: 4px; padding: 0 4px; border-radius: 4px;
-  background: rgba(36, 105, 212, 0.1); color: #2469d4; font-size: 10px; font-style: normal;
-}
 td.idx-tag { color: #2469d4; font-size: 12px; }
-table.matrix tr.no-click { cursor: default; }
-table.matrix tr.no-click:hover td { background: transparent; }
 
 /* ---------- 移动端适配 ---------- */
 @media (max-width: 768px) {

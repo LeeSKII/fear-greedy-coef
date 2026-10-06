@@ -132,12 +132,9 @@ function tagAvgColor(v: number): string {
         </thead>
         <tbody>
           <tr v-for="r in shown" :key="r.kind + r.code"
-              :class="{ selected: r.kind === 'index' && r.code === selected, 'no-click': r.kind !== 'index' }"
-              @click="r.kind === 'index' && emit('select', r.code)">
-            <td class="name">
-              <b>{{ r.name }}</b> <span class="muted">{{ r.code }}</span>
-              <i v-if="r.kind === 'index'" class="idx-mark" title="指数(点击查看详情)">指</i>
-            </td>
+              :class="{ selected: r.code === selected }"
+              @click="emit('select', r.code)">
+            <td class="name"><b>{{ r.name }}</b> <span class="muted">{{ r.code }}</span></td>
             <td :class="r.kind === 'index' ? 'idx-tag' : 'muted'">{{ r.tag }}</td>
             <td v-for="d in headerDates" :key="d">
               <span v-if="r.dateMap[d] !== undefined" class="cell" :style="cellColor(r.dateMap[d])">{{
@@ -156,7 +153,7 @@ function tagAvgColor(v: number): string {
 
     <p class="muted" style="margin: 10px 0 0;">
       排序:最恐慌在前 · 热力为近 {{ headerDates.length }} 个交易日 {{ model === 'critic' ? 'CRITIC' : '等权' }}模型 FGI ·
-      带「指」标记的行点击查看详情 · 与13指数同基准的重复ETF已删除
+      点击任意行查看 K线+贪恐曲线 详情 · 与13指数同基准的重复ETF已删除
     </p>
   </div>
 </template>

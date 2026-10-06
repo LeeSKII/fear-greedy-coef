@@ -58,7 +58,7 @@ const srcLabel = computed(() =>
       <span class="chip">{{ srcLabel }}</span>
       <span class="chip">宽度:{{ overview.breadth_source }} · {{ overview.breadth_last_date }}</span>
       <span class="chip">数据生成 <b>{{ overview.generated_at }}</b></span>
-      <span class="chip">更新方式:重跑 <b>python webapp/pipeline.py</b></span>
+      <span class="chip">更新方式:重跑 <b>python scripts/pipeline.py</b></span>
     </div>
   </div>
 </template>

@@ -170,6 +170,9 @@ def compute_etf_fgi(frames: dict[str, pd.DataFrame], Wmat: pd.DataFrame) -> pd.D
             prev = trend_signal(r, prev)
             sig.append(prev)
         out["signal"] = sig
+        out = out.join(S)                                # 因子明细(详情页用)
+        for f in FACTORS:
+            out[f"w_{f}"] = Wd[f].values
         out["code"] = code
         out["date"] = out.index
         rows.append(out.reset_index(drop=True))
@@ -236,6 +239,9 @@ def build_json(L: pd.DataFrame, names: dict, excluded: list, kline_last: str,
         "tags": tags, "etfs": etfs,
     }
 
+def _r6(s: pd.Series) -> list:
+    return [None if v != v else round(float(v), 4) for v in s]
+
 def main(check: bool = False):
     frames, names, excluded, dup_frames = load_etf_universe()
     print(f"[标的] {len(frames)} 只ETF纳入;剔除 {len(excluded)} 项: "
@@ -254,6 +260,29 @@ def main(check: bool = False):
     os.makedirs(os.path.dirname(OUT_JSON), exist_ok=True)
     json.dump(j, open(OUT_JSON, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
     print(f"[输出] {OUT_JSON}")
+
+    # 详情历史(与指数 history JSON 同schema,近750根≈3年,控制体积)
+    hist_dir = os.path.join(ROOT, "webapp", "public", "data", "etf_history")
+    os.makedirs(hist_dir, exist_ok=True)
+    for code in sorted(L.code.unique()):
+        g = L[L.code == code].sort_values("date").set_index("date").tail(750)
+        df = frames[code]
+        ma20 = df.close.rolling(20).mean().reindex(g.index)
+        hist = {
+            "code": code, "name": names.get(code, code), "tag": tag_of(code, names.get(code, code)),
+            "dates": list(g.index),
+            "open": _r6(df.open.reindex(g.index)), "high": _r6(df.high.reindex(g.index)),
+            "low": _r6(df.low.reindex(g.index)), "close": _r6(df.close.reindex(g.index)),
+            "ma20": [None if v != v else round(float(v), 3) for v in ma20],
+            "fgi_critic": [round(float(v), 2) for v in g.FGI],
+            "fgi_equal": [round(float(v), 2) for v in g.FGI_eq],
+            "signals_critic": list(g.signal.astype(str)),
+            "factors": {f: _r6(g[f]) for f in FACTORS},
+            "weights": {f: _r6(g[f"w_{f}"]) for f in FACTORS},
+        }
+        json.dump(hist, open(os.path.join(hist_dir, f"{code}.json"), "w", encoding="utf-8"),
+                  ensure_ascii=False)
+    print(f"[输出] etf_history/*.json × {len(L.code.unique())}")
 
     # 控制台:标签聚合
     print(f"\n=== 主题标签统计(截止 {kline_last},CRITIC模型,共{j['stats']['etf_count']}只) ===")
