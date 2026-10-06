@@ -66,6 +66,13 @@ const tagStats = computed(() => {
     .sort((a, b) => a.avg - b.avg)
 })
 
+// 选标签:筛选该组并把详情切到组内第一个标的(表已按FGI升序,第一个=最恐慌)
+function pickTag(tag: string) {
+  activeTag.value = tag
+  const first = rows.value.find((r) => tag === '全部' || r.tag === tag)
+  if (first) emit('select', first.code)
+}
+
 const stats = computed(() => {
   const all = rows.value
   return {
@@ -102,15 +109,14 @@ function tagAvgColor(v: number): string {
         stats.avg.toFixed(1) }}</b></span>
       <span class="chip">极度恐惧 <b class="neg">{{ stats.extremeFear }}</b></span>
       <span class="chip">极度贪婪 <b class="pos">{{ stats.extremeGreed }}</b></span>
-      <span class="chip">K线截止 <b>{{ etf?.kline_last_date ?? '' }}</b></span>
     </div>
 
     <div class="tag-chips">
-      <button class="tag-chip" :class="{ active: activeTag === '全部' }" @click="activeTag = '全部'">
+      <button class="tag-chip" :class="{ active: activeTag === '全部' }" @click="pickTag('全部')">
         全部 <span class="cnt">{{ rows.length }}</span>
       </button>
       <button v-for="t in tagStats" :key="t.tag" class="tag-chip"
-              :class="{ active: activeTag === t.tag }" @click="activeTag = t.tag"
+              :class="{ active: activeTag === t.tag }" @click="pickTag(t.tag)"
               :title="`${t.tag} · ${t.count}只 · 均值${t.avg.toFixed(1)}`">
         {{ t.tag }} <span class="cnt">{{ t.count }}</span>
         <b :style="{ color: tagAvgColor(t.avg) }">{{ t.avg > 0 ? '+' : '' }}{{ t.avg.toFixed(0) }}</b>
@@ -135,7 +141,9 @@ function tagAvgColor(v: number): string {
               :class="{ selected: r.code === selected }"
               @click="emit('select', r.code)">
             <td class="name"><b>{{ r.name }}</b> <span class="muted">{{ r.code }}</span></td>
-            <td :class="r.kind === 'index' ? 'idx-tag' : 'muted'">{{ r.tag }}</td>
+            <td class="tag-cell" :class="r.kind === 'index' ? 'idx-tag' : 'muted'"
+                :title="`筛选标签「${r.tag}」并查看该组第一个标的`"
+                @click.stop="pickTag(r.tag)">{{ r.tag }}</td>
             <td v-for="d in headerDates" :key="d">
               <span v-if="r.dateMap[d] !== undefined" class="cell" :style="cellColor(r.dateMap[d])">{{
                 fmt(r.dateMap[d]) }}</span>
@@ -153,7 +161,7 @@ function tagAvgColor(v: number): string {
 
     <p class="muted" style="margin: 10px 0 0;">
       排序:最恐慌在前 · 热力为近 {{ headerDates.length }} 个交易日 {{ model === 'critic' ? 'CRITIC' : '等权' }}模型 FGI ·
-      点击任意行查看 K线+贪恐曲线 详情 · 与13指数同基准的重复ETF已删除
+      点击任意行查看 K线+贪恐曲线 详情,点击行首标签筛选该组 · 与13指数同基准的重复ETF已删除
     </p>
   </div>
 </template>

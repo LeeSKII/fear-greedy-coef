@@ -56,6 +56,7 @@ const srcLabel = computed(() =>
     </div>
     <div style="margin-top: 10px; display: flex; gap: 8px; flex-wrap: wrap;">
       <span class="chip">{{ srcLabel }}</span>
+      <span class="chip">K线截止 <b>{{ overview.kline_last_date }}</b></span>
       <span class="chip">宽度:{{ overview.breadth_source }} · {{ overview.breadth_last_date }}</span>
       <span class="chip">数据生成 <b>{{ overview.generated_at }}</b></span>
       <span class="chip">更新方式:重跑 <b>python scripts/pipeline.py</b></span>

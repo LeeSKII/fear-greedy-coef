@@ -103,6 +103,8 @@ table.matrix tr:hover td { background: rgba(36, 105, 212, 0.05); }
 .tag-chip.active { border-color: #2469d4; background: rgba(36, 105, 212, 0.08); }
 table.matrix td.fgi-v { font-weight: 600; font-variant-numeric: tabular-nums; }
 td.idx-tag { color: #2469d4; font-size: 12px; }
+table.matrix td.tag-cell { cursor: pointer; }
+table.matrix td.tag-cell:hover { text-decoration: underline dotted; color: #2469d4; }
 
 /* ---------- 移动端适配 ---------- */
 @media (max-width: 768px) {
