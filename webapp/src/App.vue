@@ -6,6 +6,7 @@ import MarketSnapshot from './components/MarketSnapshot.vue'
 import MatrixPanel from './components/MatrixPanel.vue'
 import IndexDetail from './components/IndexDetail.vue'
 import BreadthChart from './components/BreadthChart.vue'
+import IndicatorGuide from './components/IndicatorGuide.vue'
 
 const overview = ref<Overview | null>(null)
 const breadth = ref<Breadth | null>(null)
@@ -18,6 +19,7 @@ const error = ref('')
 const modelData = computed(() => overview.value?.models[model.value] ?? null)
 const currentHistory = computed(() =>
   selectedCode.value ? historyMap.value[selectedCode.value] ?? null : null)
+const guideRef = ref<InstanceType<typeof IndicatorGuide>>()
 
 Promise.all([loadOverview(), loadBreadth()])
   .then(([o, b]) => {
@@ -46,6 +48,7 @@ watch(selectedCode, async (code) => {
       <button :class="{ active: model === 'critic' }" @click="model = 'critic'">CRITIC 客观权重</button>
       <button :class="{ active: model === 'equal' }" @click="model = 'equal'">等权</button>
     </div>
+    <button class="guide-btn" @click="guideRef?.expand()">指标说明</button>
   </div>
 
   <div v-if="error" class="card">数据加载失败:{{ error }}</div>
@@ -66,6 +69,8 @@ watch(selectedCode, async (code) => {
     <h3>市场宽度 <span class="muted">(全市场 ETF / 个股 贪恐家数)</span></h3>
     <BreadthChart :breadth="breadth" />
   </div>
+
+  <IndicatorGuide ref="guideRef" />
 
   <div class="footer-note">
     公式:FGI = clip( Σ w·[强度(52周位置) + 波动带(布林位置) + 动量(RSI6) + 趋势(波动率标准化动量)], -100, 100 )<br />

@@ -43,12 +43,6 @@ function render() {
   const candle = h.dates.map((_, i) => [h.open[i], h.close[i], h.low[i], h.high[i]])
   const ma20 = h.ma20.map((v) => (v == null ? '-' : v))
   const fgi = fgiSeries.value
-  const bMarks: Array<[number, number]> = []
-  const sMarks: Array<[number, number]> = []
-  h.signals_critic.forEach((s, i) => {
-    if (s === 'B') bMarks.push([i, (fgi[i] ?? 0) + 12])
-    if (s === 'S') sMarks.push([i, (fgi[i] ?? 0) - 12])
-  })
   const zoomStart = Math.max(0, n - 120)
 
   chart.setOption({
@@ -96,16 +90,6 @@ function render() {
             { yAxis: 0, lineStyle: { color: '#b2bec3', opacity: 0.4 }, label: { show: false } },
           ],
         },
-      },
-      {
-        name: 'B买入', type: 'scatter', xAxisIndex: 1, yAxisIndex: 1,
-        data: bMarks, symbol: 'triangle', symbolSize: 9,
-        itemStyle: { color: '#e74c3c' }, tooltip: { formatter: 'B 买入/开仓' },
-      },
-      {
-        name: 'S卖出', type: 'scatter', xAxisIndex: 1, yAxisIndex: 1,
-        data: sMarks, symbol: 'path://M0,0 L10,0 L5,8 Z', symbolSize: 9,
-        itemStyle: { color: '#27ae60' }, tooltip: { formatter: 'S 卖出/关闭' },
       },
     ],
   }, { notMerge: true })
