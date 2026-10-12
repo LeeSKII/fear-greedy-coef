@@ -51,9 +51,25 @@ const rows = computed<Row[]>(() => {
   return [...idx, ...etfs].sort((a, b) => a.fgi - b.fgi)   // 最恐慌在前
 })
 
-const headerDates = computed(() => props.matrix.dates.slice(-maxCols.value))
+// 列顺序:最新交易日在最前(紧贴冻结的标的列),向左滚动看更早
+const headerDates = computed(() => props.matrix.dates.slice(-maxCols.value).reverse())
 const shown = computed(() =>
   rows.value.filter((r) => activeTag.value === '全部' || r.tag === activeTag.value))
+
+// 移动端(<768px)列序:标的|FGI|环比|分区|信号|热力(去掉与FGI重复的最新日)
+// 桌面端:标的|标签|热力|FGI|环比|分区|信号
+const mobile = computed(() => winW.value < 768)
+const cols = computed(() => {
+  const dates = headerDates.value.map((d) => ({ id: d, type: 'date' as const, label: d.slice(5) }))
+  const tail = [
+    { id: 'fgi', type: 'fgi' as const, label: 'FGI' },
+    { id: 'cmp', type: 'cmp' as const, label: '环比' },
+    { id: 'zone', type: 'zone' as const, label: '分区' },
+    { id: 'sig', type: 'sig' as const, label: '信号' },
+  ]
+  return mobile.value ? [...tail, ...dates.slice(1)] : [...dates, ...tail]
+})
+const heatDays = computed(() => (mobile.value ? headerDates.value.length - 1 : headerDates.value.length))
 
 const tagStats = computed(() => {
   const g = new Map<string, { count: number; sum: number }>()
@@ -128,12 +144,8 @@ function tagAvgColor(v: number): string {
         <thead>
           <tr>
             <th class="name">标的</th>
-            <th>标签</th>
-            <th v-for="d in headerDates" :key="d">{{ d.slice(5) }}</th>
-            <th>FGI</th>
-            <th>环比</th>
-            <th>分区</th>
-            <th>信号</th>
+            <th v-if="!mobile">标签</th>
+            <th v-for="c in cols" :key="c.id">{{ c.label }}</th>
           </tr>
         </thead>
         <tbody>
@@ -141,27 +153,27 @@ function tagAvgColor(v: number): string {
               :class="{ selected: r.code === selected }"
               @click="emit('select', r.code)">
             <td class="name"><b>{{ r.name }}</b> <span class="muted">{{ r.code }}</span></td>
-            <td class="tag-cell" :class="r.kind === 'index' ? 'idx-tag' : 'muted'"
+            <td v-if="!mobile" class="tag-cell" :class="r.kind === 'index' ? 'idx-tag' : 'muted'"
                 :title="`筛选标签「${r.tag}」并查看该组第一个标的`"
                 @click.stop="pickTag(r.tag)">{{ r.tag }}</td>
-            <td v-for="d in headerDates" :key="d">
-              <span v-if="r.dateMap[d] !== undefined" class="cell" :style="cellColor(r.dateMap[d])">{{
-                fmt(r.dateMap[d]) }}</span>
+            <td v-for="c in cols" :key="c.id">
+              <span v-if="c.type === 'date' && r.dateMap[c.id] !== undefined" class="cell"
+                    :style="cellColor(r.dateMap[c.id])">{{ fmt(r.dateMap[c.id]) }}</span>
+              <span v-else-if="c.type === 'fgi'" class="fgi-v" :class="r.fgi >= 0 ? 'pos' : 'neg'">{{ r.fgi.toFixed(1) }}</span>
+              <span v-else-if="c.type === 'cmp'" :class="(r.compare ?? 0) >= 0 ? 'pos' : 'neg'">{{
+                (r.compare ?? 0) > 0 ? '+' : '' }}{{ (r.compare ?? 0).toFixed(0) }}</span>
+              <span v-else-if="c.type === 'zone'" class="muted">{{ zoneOf(r.fgi) }}</span>
+              <span v-else class="badge" :style="{ background: SIGNAL_META[r.signal].color }"
+                    :title="r.signalLabel">{{ SIGNAL_META[r.signal].short }}</span>
             </td>
-            <td class="fgi-v" :class="r.fgi >= 0 ? 'pos' : 'neg'">{{ r.fgi.toFixed(1) }}</td>
-            <td :class="(r.compare ?? 0) >= 0 ? 'pos' : 'neg'">{{
-              (r.compare ?? 0) > 0 ? '+' : '' }}{{ (r.compare ?? 0).toFixed(0) }}</td>
-            <td class="muted">{{ zoneOf(r.fgi) }}</td>
-            <td><span class="badge" :style="{ background: SIGNAL_META[r.signal].color }"
-                      :title="r.signalLabel">{{ SIGNAL_META[r.signal].short }}</span></td>
           </tr>
         </tbody>
       </table>
     </div>
 
     <p class="muted" style="margin: 10px 0 0;">
-      排序:最恐慌在前 · 热力为近 {{ headerDates.length }} 个交易日 {{ model === 'critic' ? 'CRITIC' : '等权' }}模型 FGI ·
-      点击任意行查看 K线+贪恐曲线 详情,点击行首标签筛选该组 · 与13指数同基准的重复ETF已删除
+      排序:最恐慌在前 · 热力为近 {{ heatDays }} 个交易日(最新在最左){{ model === 'critic' ? 'CRITIC' : '等权' }}模型 FGI ·
+      点击任意行查看 K线+贪恐曲线 详情{{ mobile ? '' : ',点击行首标签筛选该组' }} · 与13指数同基准的重复ETF已删除
     </p>
   </div>
 </template>

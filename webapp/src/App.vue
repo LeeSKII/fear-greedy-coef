@@ -19,6 +19,7 @@ const error = ref('')
 const modelData = computed(() => overview.value?.models[model.value] ?? null)
 const currentHistory = computed(() =>
   selectedCode.value ? historyMap.value[selectedCode.value] ?? null : null)
+const detailEl = ref<HTMLElement | null>(null)
 const guideRef = ref<InstanceType<typeof IndicatorGuide>>()
 
 Promise.all([loadOverview(), loadBreadth()])
@@ -38,6 +39,14 @@ watch(selectedCode, async (code) => {
   try { historyMap.value[code] = await loadHistory(code) }
   catch (e) { error.value = String(e) }
 })
+
+// 点击矩阵行后,若详情在视口外(手机上 102 行表格之下),平滑滚动过去
+function selectRow(code: string) {
+  selectedCode.value = code
+  requestAnimationFrame(() => {
+    detailEl.value?.scrollIntoView({ behavior: 'smooth', block: 'start' })
+  })
+}
 </script>
 
 <template>
@@ -58,10 +67,10 @@ watch(selectedCode, async (code) => {
   <div class="card" v-if="modelData">
     <h3>贪恐矩阵 <span class="muted">(13指数 + ETF标的合并 · 点击任意行查看详情 · 标签筛选)</span></h3>
     <MatrixPanel :etf="etf" :matrix="modelData" :model="model" :selected="selectedCode"
-                 @select="selectedCode = $event" />
+                 @select="selectRow" />
   </div>
 
-  <div class="card" v-if="currentHistory">
+  <div class="card" v-if="currentHistory" ref="detailEl">
     <IndexDetail :history="currentHistory" :model="model" />
   </div>
 

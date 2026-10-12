@@ -52,13 +52,18 @@ body {
 }
 .seg button.active { background: #2469d4; color: #fff; }
 
-table.matrix { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+table.matrix { border-collapse: separate; border-spacing: 0; width: 100%; font-size: 12.5px; }
 table.matrix th, table.matrix td { padding: 4px 6px; text-align: center; white-space: nowrap; }
 table.matrix th { color: var(--muted); font-weight: 500; border-bottom: 1px solid var(--border); }
-table.matrix td.name, table.matrix th.name { text-align: left; position: sticky; left: 0; background: var(--card); z-index: 1; }
+/* 冻结列:separate 模式下 sticky 才能正确遮挡滚动内容(avoid 了 collapse 的 z 序 bug);
+   行选中/悬停用实心底色,确保冻结列背景不透明 */
+table.matrix td.name, table.matrix th.name { text-align: left; position: sticky; left: 0; background: var(--card); z-index: 2; }
 table.matrix tr { cursor: pointer; }
-table.matrix tr.selected td { outline: 1px solid #2469d4; outline-offset: -1px; }
-table.matrix tr:hover td { background: rgba(36, 105, 212, 0.05); }
+table.matrix tr td { transition: background 0.1s; }
+table.matrix tr.selected td { background: rgba(36, 105, 212, 0.07); }
+table.matrix tr.selected td.name { background: #e8effc; box-shadow: inset 3px 0 0 #2469d4; }
+table.matrix tr:not(.selected):hover td { background: rgba(36, 105, 212, 0.05); }
+table.matrix tr:hover td.name { background: #eaf1fd; }
 
 .cell {
   display: inline-block; min-width: 44px; border-radius: 4px; padding: 2px 4px;
@@ -141,6 +146,10 @@ table.matrix td.tag-cell:hover { text-decoration: underline dotted; color: #2469
   table.matrix { font-size: 12px; }
   table.matrix th, table.matrix td { padding: 5px 4px; }
   .cell { min-width: 38px; padding: 3px 3px; }
+  /* 冻结列限宽:名称截断、隐藏代码,把横向空间让给 FGI/信号与热力列
+     (移动端「标签」列已移除,筛选由上方 chips 承担) */
+  table.matrix td.name, table.matrix th.name { max-width: 112px; overflow: hidden; text-overflow: ellipsis; }
+  table.matrix td.name .muted { display: none; }
   .chart { height: 420px; }
   .detail-wrap { grid-template-columns: 1fr; }
   .side-panel .row { font-size: 12.5px; }
