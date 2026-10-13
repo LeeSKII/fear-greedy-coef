@@ -53,6 +53,9 @@ const rows = computed<Row[]>(() => {
 
 // 列顺序:最新交易日在最前(紧贴冻结的标的列),向左滚动看更早
 const headerDates = computed(() => props.matrix.dates.slice(-maxCols.value).reverse())
+// FGI 列 = 最新交易日值,表头直接标注日期,避免与热力区混淆
+const latestDate = computed(() => props.matrix.dates[props.matrix.dates.length - 1] ?? '')
+const latestDateShort = computed(() => latestDate.value.slice(5))
 const shown = computed(() =>
   rows.value.filter((r) => activeTag.value === '全部' || r.tag === activeTag.value))
 
@@ -60,9 +63,9 @@ const shown = computed(() =>
 // 桌面端:标的|标签|热力|FGI|环比|分区|信号
 const mobile = computed(() => winW.value < 768)
 const cols = computed(() => {
-  const dates = headerDates.value.map((d) => ({ id: d, type: 'date' as const, label: d.slice(5) }))
+  const dates = headerDates.value.map((d) => ({ id: d, type: 'date' as const, label: d.slice(5), fgiLabel: false }))
   const tail = [
-    { id: 'fgi', type: 'fgi' as const, label: 'FGI' },
+    { id: 'fgi', type: 'fgi' as const, label: 'FGI', fgiLabel: true },
     { id: 'cmp', type: 'cmp' as const, label: '环比' },
     { id: 'zone', type: 'zone' as const, label: '分区' },
     { id: 'sig', type: 'sig' as const, label: '信号' },
@@ -145,7 +148,10 @@ function tagAvgColor(v: number): string {
           <tr>
             <th class="name">标的</th>
             <th v-if="!mobile">标签</th>
-            <th v-for="c in cols" :key="c.id">{{ c.label }}</th>
+            <th v-for="c in cols" :key="c.id">
+              <template v-if="c.fgiLabel">FGI<br><small class="muted">{{ latestDateShort }}</small></template>
+              <template v-else>{{ c.label }}</template>
+            </th>
           </tr>
         </thead>
         <tbody>
@@ -159,7 +165,8 @@ function tagAvgColor(v: number): string {
             <td v-for="c in cols" :key="c.id">
               <span v-if="c.type === 'date' && r.dateMap[c.id] !== undefined" class="cell"
                     :style="cellColor(r.dateMap[c.id])">{{ fmt(r.dateMap[c.id]) }}</span>
-              <span v-else-if="c.type === 'fgi'" class="fgi-v" :class="r.fgi >= 0 ? 'pos' : 'neg'">{{ r.fgi.toFixed(1) }}</span>
+              <span v-else-if="c.type === 'fgi'" class="fgi-v" :class="r.fgi >= 0 ? 'pos' : 'neg'"
+                    :title="`FGI 最新(${latestDate})`">{{ r.fgi.toFixed(1) }}</span>
               <span v-else-if="c.type === 'cmp'" :class="(r.compare ?? 0) >= 0 ? 'pos' : 'neg'">{{
                 (r.compare ?? 0) > 0 ? '+' : '' }}{{ (r.compare ?? 0).toFixed(0) }}</span>
               <span v-else-if="c.type === 'zone'" class="muted">{{ zoneOf(r.fgi) }}</span>
