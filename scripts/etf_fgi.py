@@ -26,6 +26,7 @@ from __future__ import annotations
 import argparse, json, os, datetime
 import numpy as np
 import pandas as pd
+from scipy.stats import t as tdist
 
 HERE = os.path.dirname(os.path.abspath(__file__))          # scripts/
 ROOT = os.path.dirname(HERE)                               # 仓库根目录
@@ -123,11 +124,25 @@ INDEX_DUP = {
     "510880": ("000015.SH", "红利指数"),
 }
 
+def _load_json(path: str):
+    try:
+        with open(path, encoding="utf-8") as fh:
+            return json.load(fh)
+    except (OSError, json.JSONDecodeError) as e:
+        raise SystemExit(f"数据文件读取失败 {path}: {e}") from e
+
+def _save_json(payload, path: str):
+    try:
+        with open(path, "w", encoding="utf-8") as fh:
+            json.dump(payload, fh, ensure_ascii=False, indent=1)
+    except OSError as e:
+        raise SystemExit(f"写入失败 {path}: {e}") from e
+
 # ---------------- 数据加载 ----------------
 def load_etf_universe() -> tuple[dict[str, pd.DataFrame], dict[str, str], list[dict], dict[str, pd.DataFrame]]:
     """返回 (K线帧, 名称表, 排除清单, 同基准重复帧仅供--check对照)"""
-    bars = json.load(open(DAILY, encoding="utf-8"))
-    names = {e["code"]: e["name"] for e in json.load(open(NAMES, encoding="utf-8"))}
+    bars = _load_json(DAILY)
+    names = {e["code"]: e["name"] for e in _load_json(NAMES)}
     frames, excluded, dup_frames = {}, [], {}
     for code, rows in bars.items():
         if code == "US10Y":
@@ -178,6 +193,45 @@ def compute_etf_fgi(frames: dict[str, pd.DataFrame], Wmat: pd.DataFrame) -> pd.D
         rows.append(out.reset_index(drop=True))
     return pd.concat(rows, ignore_index=True)
 
+def _spearman_p(x: np.ndarray, y: np.ndarray) -> tuple[float, float]:
+    """Spearman rho 与双尾 p 值(pandas 秩相关 + t 分布换算, 与 scipy.spearmanr 等价)"""
+    rho = float(pd.Series(x).corr(pd.Series(y), method="spearman"))
+    n2 = len(x)
+    if n2 < 3 or abs(rho) >= 1.0 or rho != rho:
+        return rho, float("nan")
+    tstat = rho * float(np.sqrt((n2 - 2) / (1 - rho * rho)))
+    p = float(2 * tdist.sf(abs(tstat), n2 - 2))
+    return rho, p
+
+# ---------------- 板块性格: 全历史 Spearman(FGI_t, +20d) ----------------
+MIN_N_PERSONA = 500   # 约2年样本才允许分类, 更短一律中性(避免小样本过度解读)
+
+def etf_personality(L: pd.DataFrame, frames: dict[str, pd.DataFrame]) -> dict[str, dict]:
+    """每只 ETF 用自己的全历史 FGI+close 算性格(与13指数同口径)"""
+    out: dict[str, dict] = {}
+    for code, g in L.groupby("code"):
+        g = g.sort_values("date").reset_index(drop=True)
+        f = g["FGI"].values.astype(float)
+        df = frames.get(code)
+        if df is None:
+            continue
+        c = df["close"].reindex(g["date"].to_numpy() if g["date"].dtype == object else g["date"].values).values.astype(float)
+        n = len(g)
+        hz = 20
+        if n < hz + 50 or np.isnan(c).any():
+            out[code] = {"cls": "neutral", "rho": None, "n": n}
+            continue
+        try:
+            rho, p = _spearman_p(f[:-hz], (c[hz:] / c[:-hz] - 1) * 100)
+        except (ValueError, TypeError):
+            rho, p = float("nan"), float("nan")
+        if n >= MIN_N_PERSONA and np.isfinite(rho) and p < 0.05:
+            cls = "contrarian" if rho < 0 else "momentum"
+        else:
+            cls = "neutral"
+        out[code] = {"cls": cls, "rho": round(rho, 3) if np.isfinite(rho) else None, "n": n}
+    return out
+
 # ---------------- 校验:同标的 ETF vs 指数(用剔除的重复帧即时计算) ----------------
 PAIRS = [("510300", "000300.SH"), ("510050", "000016.SH"), ("510500", "000905.SH"),
          ("512100", "000852.SH"), ("588000", "000688.SH"), ("159915", "399006.SZ"),
@@ -200,7 +254,7 @@ def cross_check(dup_frames: dict, idx_frames: dict, Wmat: pd.DataFrame):
 
 # ---------------- 输出 ----------------
 def build_json(L: pd.DataFrame, names: dict, excluded: list, kline_last: str,
-               weights_last: dict) -> dict:
+               weights_last: dict, personas: dict[str, dict] | None = None) -> dict:
     gen = datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S")
     last = L.groupby("code").tail(1).set_index("code")
     etfs = []
@@ -216,6 +270,7 @@ def build_json(L: pd.DataFrame, names: dict, excluded: list, kline_last: str,
             "deviation": round(float(r.deviation), 2),
             "zone": zone(float(r.FGI)), "signal": str(r.signal),
             "signal_label": SIGNAL_LABEL[str(r.signal)], "last_date": str(r.date),
+            "perso": (personas or {}).get(code),
             "dates": list(h.date), "fgi_hist": [round(float(v), 2) for v in h.FGI],
             "fgi_equal_hist": [round(float(v), 2) for v in h.FGI_eq],
             "signals": list(h.signal.astype(str)),
@@ -250,20 +305,27 @@ def main(check: bool = False):
     Wmat = critic_weights_panel({c: factor_scores(df) for c, df in idx_frames.items()})
     kline_last = max(df.index[-1] for df in frames.values())
     weights_last = {f: round(float(Wmat[f].iloc[-1]), 4) for f in FACTORS}
-    print(f"[权重] 13指数CRITIC最新权重: " + ", ".join(f"{f}={weights_last[f]}" for f in FACTORS))
+    print("[权重] 13指数CRITIC最新权重: " + ", ".join(f"{f}={weights_last[f]}" for f in FACTORS))
 
     L = compute_etf_fgi(frames, Wmat)
+    personas = etf_personality(L, frames)
     if check:
         cross_check(dup_frames, idx_frames, Wmat)
 
-    j = build_json(L, names, excluded, kline_last, weights_last)
-    os.makedirs(os.path.dirname(OUT_JSON), exist_ok=True)
-    json.dump(j, open(OUT_JSON, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+    j = build_json(L, names, excluded, kline_last, weights_last, personas)
+    try:
+        os.makedirs(os.path.dirname(OUT_JSON), exist_ok=True)
+    except OSError as e:
+        raise SystemExit(f"无法创建输出目录: {e}") from e
+    _save_json(j, OUT_JSON)
     print(f"[输出] {OUT_JSON}")
 
     # 详情历史(与指数 history JSON 同schema,近750根≈3年,控制体积)
     hist_dir = os.path.join(ROOT, "webapp", "public", "data", "etf_history")
-    os.makedirs(hist_dir, exist_ok=True)
+    try:
+        os.makedirs(hist_dir, exist_ok=True)
+    except OSError as e:
+        raise SystemExit(f"无法创建历史目录: {e}") from e
     for code in sorted(L.code.unique()):
         g = L[L.code == code].sort_values("date").set_index("date").tail(750)
         df = frames[code]
@@ -280,8 +342,7 @@ def main(check: bool = False):
             "factors": {f: _r6(g[f]) for f in FACTORS},
             "weights": {f: _r6(g[f"w_{f}"]) for f in FACTORS},
         }
-        json.dump(hist, open(os.path.join(hist_dir, f"{code}.json"), "w", encoding="utf-8"),
-                  ensure_ascii=False)
+        _save_json(hist, os.path.join(hist_dir, f"{code}.json"))
     print(f"[输出] etf_history/*.json × {len(L.code.unique())}")
 
     # 控制台:标签聚合
@@ -290,7 +351,7 @@ def main(check: bool = False):
     print(tdf.to_string(index=False))
     st = j["stats"]
     print(f"\n全景: 平均FGI={st['avg_fgi']}  分区={st['zones']}")
-    print(f"\n=== 最恐慌 TOP10 ===")
+    print("\n=== 最恐慌 TOP10 ===")
     for e in j["etfs"][:10]:
         print(f"  {e['code']} {e['name']:<14} [{e['tag']}] FGI={e['fgi']:>7.1f} "
               f"{e['zone']} {e['signal']}")
@@ -298,6 +359,14 @@ def main(check: bool = False):
     for e in j["etfs"][-5:][::-1]:
         print(f"  {e['code']} {e['name']:<14} [{e['tag']}] FGI={e['fgi']:>7.1f} "
               f"{e['zone']} {e['signal']}")
+    pc = {p["cls"]: 0 for p in personas.values()}
+    for p in personas.values():
+        pc[p["cls"]] += 1
+    print(f"\n[性格] 反向有效={pc['contrarian']} 动量延续={pc['momentum']} 中性/样本不足={pc['neutral']} (n>={MIN_N_PERSONA} 且 p<0.05 才分类)")
+    for code, p in sorted(personas.items(), key=lambda kv: (kv[1]["cls"] != "contrarian", kv[1]["cls"] != "momentum", kv[1]["rho"] or 0)):
+        if p["cls"] == "neutral":
+            continue
+        print(f"  {names.get(code, code):<14} {p['cls']:<10} rho={p['rho']:+.3f} (n={p['n']})")
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()

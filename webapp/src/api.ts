@@ -1,4 +1,4 @@
-import type { Overview, Breadth, History, EtfFgi } from './types'
+import type { Overview, Breadth, History, EtfFgi, Personality } from './types'
 
 async function get<T>(path: string): Promise<T> {
   const res = await fetch(path)
@@ -14,3 +14,5 @@ export const loadHistory = (code: string) =>
     ? `data/etf_history/${code}.json`
     : `data/history/${code.replace('.', '_')}.json`)
 export const loadEtfFgi = () => get<EtfFgi>('data/etf_fgi.json')
+// 板块性格(10年检验); 缺失(未跑 fgi_personality.py)不影响主视图
+export const loadPersonality = () => get<Personality>('data/personality.json')

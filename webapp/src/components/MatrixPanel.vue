@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { ref, computed } from 'vue'
-import type { EtfFgi, ModelData, ModelName, Signal } from '../types'
-import { SIGNAL_META } from '../types'
+import type { EtfFgi, ModelData, ModelName, Signal, PersoClass, PersoEntry, Personality } from '../types'
+import { SIGNAL_META, PERSO_META } from '../types'
 import { useViewportWidth } from '../useViewport'
 
 // 合并矩阵:13指数(overview)+ ETF标的(etf_fgi;与指数同基准的重复ETF已在数据层剔除)
-const props = defineProps<{ etf: EtfFgi | null; matrix: ModelData; model: ModelName; selected: string }>()
+const props = defineProps<{ etf: EtfFgi | null; matrix: ModelData; model: ModelName; selected: string; personality: Personality | null }>()
 const emit = defineEmits<{ (e: 'select', code: string): void }>()
 
 const activeTag = ref('全部')
@@ -25,16 +25,26 @@ interface Row {
   signal: Signal
   signalLabel: string
   dateMap: Record<string, number>
+  perso: PersoEntry | null
+}
+
+// 性格角标文案: 指数走 personality.json(10年全窗口), ETF 走 etf_fgi.json 的 perso 字段
+function persoTip(cls: PersoClass, rho: number | null, n: number): string {
+  const base = PERSO_META[cls].tip
+  const stat = rho != null ? ` · ρ=${rho > 0 ? '+' : ''}${rho.toFixed(2)} (n=${n})` : ''
+  return base + stat
 }
 
 const rows = computed<Row[]>(() => {
   const idx: Row[] = props.matrix.rows.map((r) => {
     const m: Record<string, number> = {}
     props.matrix.dates.forEach((d, i) => { if (r.fgi[i] != null) m[d] = r.fgi[i] })
+    const pi = props.personality?.indices[r.code] ?? null
+    const perso: PersoEntry | null = pi ? { cls: pi.class, rho: pi.rho, n: pi.n } : null
     return {
       kind: 'index', code: r.code, name: r.name, tag: '指数',
       fgi: r.fgi[r.fgi.length - 1] ?? 0, compare: r.compare,
-      signal: r.signal, signalLabel: r.signal_label, dateMap: m,
+      signal: r.signal, signalLabel: r.signal_label, dateMap: m, perso,
     }
   })
   const etfs: Row[] = (props.etf?.etfs ?? []).map((e) => {
@@ -46,6 +56,7 @@ const rows = computed<Row[]>(() => {
       kind: 'etf', code: e.code, name: e.name, tag: e.tag,
       fgi: now, compare: e.compare,
       signal: e.signal, signalLabel: e.signal_label, dateMap: m,
+      perso: e.perso ?? null,
     }
   })
   return [...idx, ...etfs].sort((a, b) => a.fgi - b.fgi)   // 最恐慌在前
@@ -100,6 +111,10 @@ const stats = computed(() => {
     avg: all.reduce((s, r) => s + r.fgi, 0) / (all.length || 1),
     extremeFear: all.filter((r) => r.fgi <= -60).length,
     extremeGreed: all.filter((r) => r.fgi >= 60).length,
+    persoCount: {
+      contrarian: all.filter((r) => r.perso?.cls === 'contrarian').length,
+      momentum: all.filter((r) => r.perso?.cls === 'momentum').length,
+    },
   }
 })
 
@@ -128,6 +143,14 @@ function tagAvgColor(v: number): string {
         stats.avg.toFixed(1) }}</b></span>
       <span class="chip">极度恐惧 <b class="neg">{{ stats.extremeFear }}</b></span>
       <span class="chip">极度贪婪 <b class="pos">{{ stats.extremeGreed }}</b></span>
+      <span class="chip perso-legend"
+            :title="PERSO_META.contrarian.tip">
+        <i class="perso-dot" :style="{ background: PERSO_META.contrarian.color }"></i>反向 <b>{{ stats.persoCount.contrarian }}</b>
+      </span>
+      <span class="chip perso-legend"
+            :title="PERSO_META.momentum.tip">
+        <i class="perso-dot" :style="{ background: PERSO_META.momentum.color }"></i>动量 <b>{{ stats.persoCount.momentum }}</b>
+      </span>
     </div>
 
     <div class="tag-chips">
@@ -158,7 +181,12 @@ function tagAvgColor(v: number): string {
           <tr v-for="r in shown" :key="r.kind + r.code"
               :class="{ selected: r.code === selected }"
               @click="emit('select', r.code)">
-            <td class="name"><b>{{ r.name }}</b> <span class="muted">{{ r.code }}</span></td>
+            <td class="name">
+              <i v-if="r.perso && r.perso.cls !== 'neutral'" class="perso-dot"
+                 :style="{ background: PERSO_META[r.perso.cls].color }"
+                 :title="persoTip(r.perso.cls, r.perso.rho, r.perso.n)"></i>
+              <b>{{ r.name }}</b> <span class="muted">{{ r.code }}</span>
+            </td>
             <td v-if="!mobile" class="tag-cell" :class="r.kind === 'index' ? 'idx-tag' : 'muted'"
                 :title="`筛选标签「${r.tag}」并查看该组第一个标的`"
                 @click.stop="pickTag(r.tag)">{{ r.tag }}</td>

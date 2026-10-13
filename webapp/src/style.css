@@ -45,6 +45,14 @@ body {
 }
 .chip b { color: var(--text); }
 
+/* 性格角标:名称前小圆点(反向=绿/动量=红;中性不显示),悬停看 10 年检验结论 */
+.perso-dot {
+  display: inline-block; width: 8px; height: 8px; border-radius: 50%;
+  flex: 0 0 auto; cursor: help; margin-right: 2px;
+}
+td.name .perso-dot { margin-right: 5px; }
+.perso-legend { cursor: help; }
+
 .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
 .seg button {
   border: none; background: #fff; padding: 5px 14px; cursor: pointer;

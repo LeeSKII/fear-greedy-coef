@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, computed, watch } from 'vue'
-import type { Overview, Breadth, History, ModelName, EtfFgi } from './types'
-import { loadOverview, loadBreadth, loadHistory, loadEtfFgi } from './api'
+import type { Overview, Breadth, History, ModelName, EtfFgi, Personality } from './types'
+import { loadOverview, loadBreadth, loadHistory, loadEtfFgi, loadPersonality } from './api'
 import MarketSnapshot from './components/MarketSnapshot.vue'
 import MatrixPanel from './components/MatrixPanel.vue'
 import IndexDetail from './components/IndexDetail.vue'
@@ -11,6 +11,7 @@ import IndicatorGuide from './components/IndicatorGuide.vue'
 const overview = ref<Overview | null>(null)
 const breadth = ref<Breadth | null>(null)
 const etf = ref<EtfFgi | null>(null)
+const personality = ref<Personality | null>(null)
 const model = ref<ModelName>('critic')
 const selectedCode = ref<string>('')
 const historyMap = ref<Record<string, History>>({})
@@ -33,6 +34,8 @@ Promise.all([loadOverview(), loadBreadth()])
 
 // ETF 标的数据独立加载:缺失(未跑 etf_fgi.py)不影响主视图
 loadEtfFgi().then((e) => { etf.value = e }).catch(() => {})
+// 板块性格(10年检验)独立加载:缺失不影响主视图
+loadPersonality().then((p) => { personality.value = p }).catch(() => {})
 
 watch(selectedCode, async (code) => {
   if (!code || historyMap.value[code]) return
@@ -67,7 +70,7 @@ function selectRow(code: string) {
   <div class="card" v-if="modelData">
     <h3>贪恐矩阵 <span class="muted">(13指数 + ETF标的合并 · 点击任意行查看详情 · 标签筛选)</span></h3>
     <MatrixPanel :etf="etf" :matrix="modelData" :model="model" :selected="selectedCode"
-                 @select="selectRow" />
+                 :personality="personality" @select="selectRow" />
   </div>
 
   <div class="card" v-if="currentHistory" ref="detailEl">
