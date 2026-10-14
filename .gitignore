@@ -19,3 +19,6 @@ output/
 Thumbs.db
 .zcode/
 .pi/
+
+# 部署信息(本地留存,含服务器细节,不入库)
+DEPLOY.md
