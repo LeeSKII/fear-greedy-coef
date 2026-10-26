@@ -43,7 +43,10 @@ function render() {
   const candle = h.dates.map((_, i) => [h.open[i], h.close[i], h.low[i], h.high[i]])
   const ma20 = h.ma20.map((v) => (v == null ? '-' : v))
   const fgi = fgiSeries.value
-  const zoomStart = Math.max(0, n - 120)
+  // 初始窗口:从今年第一个交易日起;数据不含今年时回退为最近120根
+  const yearStart = `${new Date().getFullYear()}-01-01`
+  const iYear = h.dates.findIndex((d) => d >= yearStart)
+  const zoomStart = iYear >= 0 ? iYear : Math.max(0, n - 120)
 
   chart.setOption({
     tooltip: { trigger: 'axis', axisPointer: { type: 'cross' } },
