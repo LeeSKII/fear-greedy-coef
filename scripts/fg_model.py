@@ -62,9 +62,19 @@ def fetch_klines(bars: int = 500, use_cache: bool = True) -> dict[str, pd.DataFr
     import urllib.request
     out = {}
     for code, (tc, _) in INDICES.items():
-        url = f"https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param={tc},day,,,{bars},qfq"
-        with urllib.request.urlopen(url, timeout=20) as r:
-            j = json.loads(r.read().decode())
+        # web.ifzq 高频访问易被腾讯 WAF 501 拦; 镜像域名优先, 原域名兜底
+        urls = [f"https://proxy.finance.qq.com/ifzqgtimg/appstock/app/fqkline/get?param={tc},day,,,{bars},qfq",
+                f"https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param={tc},day,,,{bars},qfq"]
+        last: Exception | None = None
+        for url in urls:
+            try:
+                with urllib.request.urlopen(url, timeout=20) as r:
+                    j = json.loads(r.read().decode())
+                break
+            except Exception as e:
+                last = e
+        else:
+            raise last
         d = j["data"][tc]
         rows = d.get("day") or d.get("qfqday")
         df = pd.DataFrame(rows, columns=["date","open","close","high","low","volume"])

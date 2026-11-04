@@ -29,12 +29,18 @@ def _req(tc: str, start: str | None, end: str | None, count: int) -> list:
     s = start or ""
     e = end or ""
     # tc 来自硬编码 INDICES, 非用户输入
-    url = f"https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param={tc},day,{s},{e},{count},qfq"
-    try:
-        with urllib.request.urlopen(url, timeout=20) as r:
-            body = r.read().decode()
-    except (OSError, ValueError) as e2:
-        print(f"  [WARN] {tc} 请求失败: {e2}")
+    # web.ifzq 高频访问易被腾讯 WAF 501 拦; 镜像域名优先, 原域名兜底
+    urls = [f"https://proxy.finance.qq.com/ifzqgtimg/appstock/app/fqkline/get?param={tc},day,{s},{e},{count},qfq",
+            f"https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param={tc},day,{s},{e},{count},qfq"]
+    body = None
+    for url in urls:
+        try:
+            with urllib.request.urlopen(url, timeout=20) as r:
+                body = r.read().decode()
+            break
+        except (OSError, ValueError) as e2:
+            print(f"  [WARN] {tc} 请求失败({url.split('/')[2]}): {e2}")
+    if body is None:
         return []
     try:
         j = json.loads(body)
