@@ -1,10 +1,17 @@
 """一键数据更新
 
 依次运行:
+    0) etf-coef 日线母本   python ../etf-coef/analysis/update_kline.py daily
+                       (98只A股ETF+US10Y 腾讯qfq增量,写 ../etf-coef/data/kline/daily_full.json)
     1) pipeline.main   13指数 -> webapp/public/data/{overview,breadth,history}
                        (在线拉K线并写缓存 kline/klines.json)
-    2) etf_fgi.main    90只ETF -> webapp/public/data/{etf_fgi,etf_history}
+    2) 日期对齐校验  指数末日期 vs ETF母本末日期(US10Y除外),滞后即中止
+    3) etf_fgi.main    90只ETF -> webapp/public/data/{etf_fgi,etf_history}
                        (复用刚写入的缓存,不再重复在线拉取)
+
+为什么第 0 步不可省(2026-11-05 踩坑):
+    etf_fgi.py 只读母本,不在线拉取;母本不刷新则 ETF 滞后一天,
+    页面当日列显示空值、信号状态机大面积落 C(空)。
 
 用法(仓库根目录运行):
     python scripts/update_data.py              # 完整更新
@@ -13,24 +20,60 @@
 from __future__ import annotations
 
 import argparse
+import json
 import os
+import subprocess
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import etf_fgi  # noqa: E402
 import pipeline  # noqa: E402
 
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ETF_COEF = os.path.normpath(os.path.join(os.path.dirname(ROOT), "etf-coef"))
+KLINE_CACHE = os.path.join(ROOT, "kline", "klines.json")
+DAILY = etf_fgi.DAILY
+
+
+def refresh_etf_master() -> None:
+    """[0/3] 增量更新 etf-coef 日线母本(失败即中止,防止滞后数据继续往下走)"""
+    script = os.path.join(ETF_COEF, "analysis", "update_kline.py")
+    if not os.path.exists(script):
+        sys.exit(f"未找到 ETF 日线母本更新脚本: {script}\n"
+                 f"(etf-coef 项目需与 fear-greedy-coef 同级目录)")
+    r = subprocess.run([sys.executable, script, "daily"], cwd=ETF_COEF)
+    if r.returncode != 0:
+        sys.exit(f"etf-coef 日线母本更新失败(exit {r.returncode}),已中止;"
+                 "请检查网络/腾讯WAF后重跑")
+
+
+def assert_fresh() -> None:
+    """[2/3] 指数缓存与 ETF 母本末日期必须一致(US10Y 走 FRED,天然滞后,排除)"""
+    k = json.load(open(KLINE_CACHE, encoding="utf-8"))
+    idx_last = max(rows[-1][0] for rows in k.values() if rows)
+    d = json.load(open(DAILY, encoding="utf-8"))
+    etf_last = max(rows[-1][0] for code, rows in d.items()
+                   if code != "US10Y" and rows)
+    print(f"日期对齐: 指数 {idx_last} / ETF母本 {etf_last}")
+    if etf_last < idx_last:
+        sys.exit(f"ETF 日线母本({etf_last})滞后于指数({idx_last}),已中止;"
+                 "重跑 etf-coef analysis/update_kline.py daily 排查")
+
 
 def main(days: int = 15, check: bool = False) -> None:
-    print("======== [1/2] 13指数 pipeline ========")
+    print("======== [0/3] etf-coef 日线母本更新 ========")
+    refresh_etf_master()
+    print("\n======== [1/3] 13指数 pipeline ========")
     pipeline.main(days)
-    print("\n======== [2/2] 90只ETF etf_fgi ========")
+    print("\n======== [2/3] 日期对齐校验 ========")
+    assert_fresh()
+    print("\n======== [3/3] 90只ETF etf_fgi ========")
     etf_fgi.main(check)
     print("\n全部完成: webapp/public/data/ 已刷新")
 
 
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser(description="一键更新:13指数 + 90只ETF")
+    ap = argparse.ArgumentParser(description="一键更新:ETF母本 + 13指数 + 90只ETF")
     ap.add_argument("--days", type=int, default=15, help="overview 概览最近日数")
     ap.add_argument("--check", action="store_true", help="附带 ETF vs 指数对照校验")
     a = ap.parse_args()
