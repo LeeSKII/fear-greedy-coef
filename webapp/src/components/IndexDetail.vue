@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted, onBeforeUnmount, watch, computed } from 'vue'
-import * as echarts from 'echarts'
+import echarts from '../echarts'
+import type { EChartsType } from 'echarts/core'
 import type { History, ModelName, FactorKey } from '../types'
 import { FACTOR_LABELS, SIGNAL_META } from '../types'
 import { useViewportChange } from '../useViewport'
@@ -8,7 +9,7 @@ import { useViewportChange } from '../useViewport'
 const props = defineProps<{ history: History; model: ModelName }>()
 
 const el = ref<HTMLDivElement>()
-let chart: echarts.ECharts | null = null
+let chart: EChartsType | null = null
 
 const lastIdx = computed(() => props.history.dates.length - 1)
 const fgiSeries = computed(() => (props.model === 'critic' ? props.history.fgi_critic : props.history.fgi_equal))

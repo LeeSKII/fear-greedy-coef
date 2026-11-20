@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { ref, onMounted, onBeforeUnmount } from 'vue'
-import * as echarts from 'echarts'
+import echarts from '../echarts'
+import type { EChartsType } from 'echarts/core'
 import type { Breadth } from '../types'
 import { useViewportChange } from '../useViewport'
 
 const props = defineProps<{ breadth: Breadth }>()
 const el = ref<HTMLDivElement>()
-let chart: echarts.ECharts | null = null
+let chart: EChartsType | null = null
 
 function render() {
   if (!el.value) return
