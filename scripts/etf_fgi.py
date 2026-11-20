@@ -7,7 +7,8 @@ analysis/update_kline.py 维护),套用本项目的恐贪模型——同一套�
 (pos250/bollz/rsi6c/shz10a) + 13指数面板 CRITIC 滚动权重 + H/S/C/B 信号状态机——
 统计每只 ETF 的贪恐数值,并按主题标签(红利/半导体/医药/...)聚合。
 与13指数同基准的重复ETF(510300/510050/510880等9只)在源头剔除(记入排除清单,
-其日线帧保留仅供 --check 对照),产物为去重后的 89 只。
+其日线帧保留仅供 --check 对照),产物为去重后的全部标的(数量随上游 etf-coef 标的池变动,
+以控制台输出为准)。
 
 「同一公式,新标的」:权重仍取 13 指数面板的 CRITIC 滚动权重(与主模型完全一致),
 保证 ETF 贪恐值与指数贪贪值可直接对比(如 510300 ↔ 沪深300指数);等权版本同时输出。
@@ -344,6 +345,19 @@ def main(check: bool = False):
         }
         _save_json(hist, os.path.join(hist_dir, f"{code}.json"))
     print(f"[输出] etf_history/*.json × {len(L.code.unique())}")
+
+    # 清理遗留:上游标的池移除的 code 不再进产物,旧历史文件必须删掉,
+    # 否则会随 npm build 一起打进 dist 上线(2026-11-20 发现 159819/588200/588710 停在 11-06)
+    keep = set(L.code.unique())
+    stale = sorted(f[:-5] for f in os.listdir(hist_dir)
+                   if f.endswith(".json") and f[:-5] not in keep)
+    for code in stale:
+        try:
+            os.remove(os.path.join(hist_dir, f"{code}.json"))
+        except OSError as e:
+            print(f"[警告] 过期历史删除失败 {code}: {e}")
+    if stale:
+        print(f"[清理] 移除 {len(stale)} 个已退池标的的历史: {', '.join(stale)}")
 
     # 控制台:标签聚合
     print(f"\n=== 主题标签统计(截止 {kline_last},CRITIC模型,共{j['stats']['etf_count']}只) ===")

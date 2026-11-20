@@ -35,9 +35,9 @@ CRITIC 独立算出的权重(≈0.30/0.22/0.24/0.25)与回归拟合值高度一�
 ```bash
 python scripts/fg_model.py --validate --model critic   # 对照站点官方样本验证
 python scripts/fg_model.py --days 10                   # 计算最近10日恐贪+信号
-python scripts/update_data.py                          # 一键更新:13指数 + 90只ETF -> webapp/public/data/*.json
+python scripts/update_data.py                          # 一键更新:13指数 + ETF -> webapp/public/data/*.json
 python scripts/pipeline.py                             # 仅 13指数
-python scripts/etf_fgi.py                              # 仅 etf-coef 90只ETF贪恐统计(标签聚合)
+python scripts/etf_fgi.py                              # 仅 etf-coef ETF 贪恐统计(标签聚合;标的数随上游池变动)
 ```
 
 完整方法学与验证细节见 [METHODOLOGY.md](METHODOLOGY.md);前端看板(Vue3 纯静态)见 [webapp/](webapp/)。

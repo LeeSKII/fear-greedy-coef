@@ -2,11 +2,12 @@
 
 依次运行:
     0) etf-coef 日线母本   python ../etf-coef/pipeline/core/update_kline.py daily
-                       (98只A股ETF+US10Y 腾讯qfq增量,写 ../etf-coef/data/kline/daily_full.json)
+                       (A股ETF + US10Y 腾讯qfq增量,写 ../etf-coef/data/kline/daily_full.json;
+                        标的数随上游池变动,当前 97 只ETF + US10Y)
     1) pipeline.main   13指数 -> webapp/public/data/{overview,breadth,history}
                        (在线拉K线并写缓存 kline/klines.json)
     2) 日期对齐校验  指数末日期 vs ETF母本末日期(US10Y除外),滞后即中止
-    3) etf_fgi.main    90只ETF -> webapp/public/data/{etf_fgi,etf_history}
+    3) etf_fgi.main    ETF -> webapp/public/data/{etf_fgi,etf_history}
                        (复用刚写入的缓存,不再重复在线拉取)
 
 为什么第 0 步不可省(2026-11-05 踩坑):
@@ -79,13 +80,13 @@ def main(days: int = 15, check: bool = False) -> None:
     pipeline.main(days)
     print("\n======== [2/3] 日期对齐校验 ========")
     assert_fresh()
-    print("\n======== [3/3] 90只ETF etf_fgi ========")
+    print("\n======== [3/3] ETF etf_fgi ========")
     etf_fgi.main(check)
     print("\n全部完成: webapp/public/data/ 已刷新")
 
 
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser(description="一键更新:ETF母本 + 13指数 + 90只ETF")
+    ap = argparse.ArgumentParser(description="一键更新:ETF母本 + 13指数 + 全部ETF")
     ap.add_argument("--days", type=int, default=15, help="overview 概览最近日数")
     ap.add_argument("--check", action="store_true", help="附带 ETF vs 指数对照校验")
     a = ap.parse_args()
