@@ -166,6 +166,14 @@ def load_etf_universe() -> tuple[dict[str, pd.DataFrame], dict[str, str], list[d
             dup_frames[code] = df          # 不入产物,仅 --check 对照用
             continue
         frames[code] = df
+    # 滞后护栏:矩阵是"最新交易日"热力图,FGI 列取当期值;末日不一致的标的会被
+    # 误当成本日读数(如 2026-12 上游新增的 DXY_BGS/USDCNY 停在 11-27/11-23),一并剔除
+    if frames:
+        latest = max(df.index[-1] for df in frames.values())
+        for code in [c for c, df in frames.items() if df.index[-1] < latest]:
+            excluded.append({"code": code, "name": names.get(code, code),
+                             "reason": f"末日期滞后({frames[code].index[-1]}<矩阵最新{latest}),当期值不可比"})
+            frames.pop(code)
     return frames, names, excluded, dup_frames
 
 # ---------------- 计算 ----------------
