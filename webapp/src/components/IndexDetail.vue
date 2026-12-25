@@ -35,6 +35,18 @@ const lastWeight = (k: FactorKey) => {
   return v == null ? null : (v * 100).toFixed(1) + '%'
 }
 
+// 事件化状态机持仓(可选字段 event_pos, 旧数据缺失时不展示, 保证向后兼容)
+const hasEventPos = computed(
+  () => Array.isArray(props.history.event_pos) && props.history.event_pos.length > 0)
+const eventPos = computed(() => (hasEventPos.value ? props.history.event_pos! : []))
+const latestPos = computed(() => (hasEventPos.value ? (eventPos.value[lastIdx.value] === 1 ? 1 : 0) : null))
+const daysSinceEntry = computed(() => {
+  if (latestPos.value !== 1) return null
+  const ep = eventPos.value
+  for (let i = lastIdx.value; i >= 0; i--) if (ep[i] === 1) return lastIdx.value - i
+  return null
+})
+
 function render() {
   if (!el.value) return
   if (!chart) chart = echarts.init(el.value)
@@ -48,6 +60,22 @@ function render() {
   const yearStart = `${new Date().getFullYear()}-01-01`
   const iYear = h.dates.findIndex((d) => d >= yearStart)
   const zoomStart = iYear >= 0 ? iYear : Math.max(0, n - 120)
+
+  // 事件化状态机持仓 -> FGI 副图背景色带(持有=浅红, 空仓=浅灰)
+  let posAreas: any[] = []
+  if (hasEventPos.value) {
+    const ep = eventPos.value
+    let i = 0
+    while (i < n) {
+      let j = i
+      while (j + 1 < n && ep[j + 1] === ep[i]) j++
+      posAreas.push([
+        { xAxis: dates[i], itemStyle: { color: ep[i] === 1 ? 'rgba(231, 76, 60, 0.08)' : 'rgba(127, 140, 141, 0.10)' } },
+        { xAxis: dates[j] },
+      ])
+      i = j + 1
+    }
+  }
 
   chart.setOption({
     tooltip: { trigger: 'axis', axisPointer: { type: 'cross' } },
@@ -82,6 +110,7 @@ function render() {
         name: '恐贪指数', type: 'line', xAxisIndex: 1, yAxisIndex: 1, data: fgi,
         showSymbol: false, lineStyle: { color: '#c0392b', width: 1.6 },
         areaStyle: { color: 'rgba(192, 57, 43, 0.06)' },
+        ...(posAreas.length ? { markArea: { silent: true, data: posAreas } } : {}),
         markLine: {
           symbol: 'none', silent: true, label: { fontSize: 10, color: '#8494a6' },
           data: [
@@ -118,6 +147,13 @@ watch(() => [props.history, props.model], render)
           环比 {{ compare >= 0 ? '+' : '' }}{{ compare.toFixed(1) }} ·
           乖离 {{ deviation >= 0 ? '+' : '' }}{{ deviation.toFixed(1) }}
         </span>
+        <span v-if="latestPos !== null" :style="{
+            fontSize: '12px', fontWeight: 600, borderRadius: '4px', padding: '1px 6px',
+            color: latestPos === 1 ? '#c0392b' : '#7f8c8d',
+            background: latestPos === 1 ? '#fdecea' : '#f4f6f6',
+          }">
+          事件化持仓:{{ latestPos === 1 ? '持有' : '空仓' }}<template v-if="daysSinceEntry !== null"> · 已持 {{ daysSinceEntry }} 个交易日</template>
+        </span>
         <span class="muted" style="margin-left: auto; font-weight: 400; font-size: 12px;">
           信号标注基于 CRITIC 序列(B=买入 S=卖出)
         </span>
@@ -138,6 +174,9 @@ watch(() => [props.history, props.model], render)
         compare = FGI 日环比<br />
         deviation = FGI − MA5(FGI)<br />
         分区阈值:±20 / ±60
+        <template v-if="hasEventPos">
+          <br />事件化状态机持仓:FGI 图背景浅红=持有, 浅灰=空仓
+        </template>
       </div>
     </div>
   </div>

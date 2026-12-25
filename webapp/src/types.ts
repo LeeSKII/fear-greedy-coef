@@ -11,6 +11,7 @@ export interface OverviewRow {
   signal_label: string
   compare: number
   deviation: number
+  event_pos?: number | null
   weights: Record<FactorKey, number | null> | null
 }
 
@@ -41,6 +42,8 @@ export interface History {
   fgi_critic: number[]
   fgi_equal: number[]
   signals_critic: Signal[]
+  event_pos?: number[]
+  event_pos_equal?: number[]
   factors: Record<FactorKey, (number | null)[]>
   weights: Record<FactorKey, (number | null)[]>
 }

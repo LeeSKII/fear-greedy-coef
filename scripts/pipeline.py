@@ -21,7 +21,8 @@ import pandas as pd
 HERE = os.path.dirname(os.path.abspath(__file__))          # scripts/
 ROOT = os.path.dirname(HERE)                               # 仓库根目录
 from fg_model import (fetch_klines, compute_fgi, add_signals, zone, SIGNAL_LABEL,
-                      INDICES, market_breadth, FACTORS)  # noqa: E402
+                      INDICES, market_breadth, FACTORS,
+                      add_event_positions)  # noqa: E402
 
 OUT = os.path.join(ROOT, "webapp", "public", "data")
 
@@ -88,6 +89,7 @@ def main(days: int = 15):
     for m in ["critic", "equal"]:
         L = compute_fgi(frames, m, br if len(br) else None)
         L = add_signals(L)
+        L = add_event_positions(L)  # 事件化状态机持仓列 event_pos(1=持有 0=空仓)
         models[m] = L
     # 4) overview.json
     overview = {
@@ -116,6 +118,7 @@ def main(days: int = 15):
                 "compare": round(float(lastrow["compare"]), 2),
                 "deviation": round(float(lastrow.deviation), 2),
                 "weights": {f: (round(float(lastrow[f"w_{f}"]), 4) if f"w_{f}" in lastrow and lastrow[f"w_{f}"] == lastrow[f"w_{f}"] else None) for f in FACTORS} if m == "critic" else None,
+                "event_pos": int(lastrow.event_pos) if "event_pos" in lastrow else None,
             })
         overview["models"][m] = {"dates": list(lastN.date.unique()), "rows": rows}
     json.dump(overview, open(os.path.join(OUT, "overview.json"), "w", encoding="utf-8"),
@@ -148,6 +151,8 @@ def main(days: int = 15):
             "fgi_critic": [round(float(v), 2) for v in S.FGI],
             "fgi_equal": [round(float(v), 2) for v in Se.reindex(idx).FGI],
             "signals_critic": list(S.signal.astype(str)),
+            "event_pos": [int(v) for v in S.event_pos],
+            "event_pos_equal": [int(v) for v in Se.reindex(idx).event_pos],
             "factors": {f: r6(S[f]) for f in FACTORS},
             "weights": {f: (r6(S[f"w_{f}"]) if f"w_{f}" in S.columns else [None]*len(idx)) for f in FACTORS},
         }
