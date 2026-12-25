@@ -1,0 +1,124 @@
+[
+ {
+  "probe": "fqkline period=week",
+  "url": "https://proxy.finance.qq.com/ifzqgtimg/appstock/app/fqkline/get?param=sh000001,week,,30,",
+  "ts": "2026-12-13 17:56:31",
+  "status": 200,
+  "ms": 99,
+  "bytes": 40,
+  "body": "{\"code\":0,\"msg\":\"param error\",\"data\":[]}",
+  "structure": "no data[tc]"
+ },
+ {
+  "probe": "fqkline period=month",
+  "url": "https://proxy.finance.qq.com/ifzqgtimg/appstock/app/fqkline/get?param=sh000001,month,,30,",
+  "ts": "2026-12-13 17:56:32",
+  "status": 200,
+  "ms": 77,
+  "bytes": 40,
+  "body": "{\"code\":0,\"msg\":\"param error\",\"data\":[]}",
+  "structure": "no data[tc]"
+ },
+ {
+  "probe": "fqkline period=qfqweek",
+  "url": "https://proxy.finance.qq.com/ifzqgtimg/appstock/app/fqkline/get?param=sh000001,qfqweek,,30,",
+  "ts": "2026-12-13 17:56:34",
+  "status": 200,
+  "ms": 80,
+  "bytes": 40,
+  "body": "{\"code\":0,\"msg\":\"param error\",\"data\":[]}",
+  "structure": "no data[tc]"
+ },
+ {
+  "probe": "fqkline period=qfqmonth",
+  "url": "https://proxy.finance.qq.com/ifzqgtimg/appstock/app/fqkline/get?param=sh000001,qfqmonth,,30,",
+  "ts": "2026-12-13 17:56:35",
+  "status": 200,
+  "ms": 97,
+  "bytes": 40,
+  "body": "{\"code\":0,\"msg\":\"param error\",\"data\":[]}",
+  "structure": "no data[tc]"
+ },
+ {
+  "probe": "realtime quotes sh000001",
+  "url": "https://qt.gtimg.cn/q=sh000001",
+  "ts": "2026-12-13 17:56:36",
+  "status": 200,
+  "ms": 106,
+  "bytes": 463,
+  "text_head": "v_sh000001=\"1~��ָ֤��~000001~3629.10~3652.71~3616.70~558403534~0~0~0.00~0~0.00~0~0.00~0~0.00~0~0.00~0~0.00~0~0.00~0~0.00~0~0.00~0~0.00~0~~20261211161427~-23.61~-0.65~3634.02~3604.43~3629.10/558403534/851878483470~558403534~85187848~1.15~16.54~~3634.02~3604.43~0.81~571464.01~637011.37~0.00~-1~-1~1.18~0~3617.56~~~~~~85187848.3471~0.0000~0~ ~ZS~-8.56~0.29~~~~4258.86~3455.04~0.63~-0.14~-7.76~4866302298784~~-10.61~-9.42~4866302298784~~~-6.31~0.02~~CNY~0~~0.00~0~\";\n"
+ },
+ {
+  "probe": "tencent index pe (appstock mkt/get)",
+  "url": "https://web.ifzq.gtimg.cn/appstock/app/mkt/get?param=SH000001,PE",
+  "ts": "2026-12-13 17:56:38",
+  "status": 200,
+  "ms": 124,
+  "bytes": 65,
+  "body": "{\"code\":11,\"data\":\"\",\"msg\":\"Can't load controller:MktController\"}"
+ },
+ {
+  "probe": "csindex perf api (000300)",
+  "url": "https://www.csindex.com.cn/csindex-home/perf/index-perf?indexCode=000300",
+  "ts": "2026-12-13 17:56:39",
+  "status": 200,
+  "ms": 73,
+  "bytes": 67,
+  "body": "{\"code\":\"400\",\"msg\":\"Parameter Errors\",\"data\":null,\"success\":false}"
+ },
+ {
+  "probe": "legulegu index pe",
+  "url": "https://legulegu.com/api/base-data/index-p/000300",
+  "ts": "2026-12-13 17:56:40",
+  "status": 404,
+  "ms": 141,
+  "error": "HTTP 404: "
+ },
+ {
+  "probe": "fqkline ETF sh510300",
+  "url": "https://proxy.finance.qq.com/ifzqgtimg/appstock/app/fqkline/get?param=sh510300,day,,,5,qfq",
+  "ts": "2026-12-13 17:56:41",
+  "status": 200,
+  "ms": 108,
+  "bytes": 1993,
+  "data_key": "qfqday",
+  "n_bars": 5,
+  "first_date": "2026-12-07",
+  "last_date": "2026-12-11",
+  "fields_per_bar": 6,
+  "sample_last_bar": [
+   "2026-12-11",
+   "4.060",
+   "4.067",
+   "4.075",
+   "4.025",
+   "10973909.000"
+  ]
+ },
+ {
+  "probe": "realtime ETF sh510300",
+  "url": "https://qt.gtimg.cn/q=sh510300",
+  "ts": "2026-12-13 17:56:43",
+  "status": 200,
+  "ms": 99,
+  "bytes": 549,
+  "text_head": "v_sh510300=\"1~����300ETF��̩����~510300~4.067~4.093~4.060~10973909~6155971~4817938~4.067~114~4.066~14352~4.065~9467~4.064~8119~4.063~2353~4.068~5082~4.069~2981~4.070~6893~4.071~2693~4.072~3309~~20261211161456~-0.026~-0.64~4.075~4.025~4.067/10973909/4444856259~10973909~444486~1.84~~~4.075~4.025~1.22~2431.08~2431.08~0.00~4.502~3.684~0.65~13447~4.050~~~~~~444485.6259~250.6899~6164~   A~ETF~-12.16~-0.32~~~~5.095~3.952~-2.28~-0.39~-11.91~59775787700~59775787700~24.29~-11.57~59775787700~-0.02~4.0678~-1"
+ },
+ {
+  "probe": "etf detail etfDetailInfo",
+  "url": "https://web.ifzq.gtimg.cn/appstock/app/etf/etfDetailInfo?symbol=sh510300",
+  "ts": "2026-12-13 17:56:44",
+  "status": 200,
+  "ms": 116,
+  "bytes": 65,
+  "body": "{\"code\":11,\"data\":\"\",\"msg\":\"Can't load controller:EtfController\"}"
+ },
+ {
+  "probe": "site home api (width)",
+  "url": "http://119.91.208.106:5000/api/data/home",
+  "ts": "2026-12-13 17:56:45",
+  "status": 200,
+  "ms": 76,
+  "bytes": 14462
+ }
+]

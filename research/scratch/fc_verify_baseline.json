@@ -1,0 +1,114 @@
+{
+ "event_study": {
+  "n_events": 391,
+  "n_low": 380,
+  "alpha_low_mean": 5.2702398560633785,
+  "win_low": 79.73684210526316
+ },
+ "backtest_legacy": [
+  {
+   "code": "000001.SH",
+   "ann": 2.4675,
+   "dd": -16.3531,
+   "sharpe": 0.3897,
+   "exposure": 12.7245,
+   "turnover": 19.867
+  },
+  {
+   "code": "000012.SH",
+   "ann": -0.0093,
+   "dd": 0.0,
+   "sharpe": -0.3055,
+   "exposure": 0.0,
+   "turnover": 0.0933
+  },
+  {
+   "code": "000015.SH",
+   "ann": 1.9339,
+   "dd": -18.3183,
+   "sharpe": 0.302,
+   "exposure": 16.4692,
+   "turnover": 28.8211
+  },
+  {
+   "code": "000016.SH",
+   "ann": 1.4503,
+   "dd": -14.2559,
+   "sharpe": 0.2309,
+   "exposure": 14.1001,
+   "turnover": 24.5306
+  },
+  {
+   "code": "000300.SH",
+   "ann": -0.2118,
+   "dd": -24.8953,
+   "sharpe": 0.008,
+   "exposure": 12.0749,
+   "turnover": 22.1055
+  },
+  {
+   "code": "000680.SH",
+   "ann": 4.3771,
+   "dd": -12.2786,
+   "sharpe": 0.5248,
+   "exposure": 6.4593,
+   "turnover": 11.1175
+  },
+  {
+   "code": "000688.SH",
+   "ann": 2.2848,
+   "dd": -25.6376,
+   "sharpe": 0.2708,
+   "exposure": 14.8509,
+   "turnover": 23.9245
+  },
+  {
+   "code": "000852.SH",
+   "ann": 7.1002,
+   "dd": -19.0398,
+   "sharpe": 0.7392,
+   "exposure": 14.1383,
+   "turnover": 21.5459
+  },
+  {
+   "code": "000905.SH",
+   "ann": 6.8408,
+   "dd": -8.5938,
+   "sharpe": 0.7993,
+   "exposure": 13.6798,
+   "turnover": 21.5459
+  },
+  {
+   "code": "000985.SH",
+   "ann": 3.074,
+   "dd": -15.2068,
+   "sharpe": 0.4365,
+   "exposure": 12.773,
+   "turnover": 21.2218
+  },
+  {
+   "code": "399006.SZ",
+   "ann": -1.5841,
+   "dd": -29.1849,
+   "sharpe": -0.127,
+   "exposure": 14.8643,
+   "turnover": 26.2095
+  },
+  {
+   "code": "399303.SZ",
+   "ann": 12.684,
+   "dd": -8.3438,
+   "sharpe": 1.2592,
+   "exposure": 13.5652,
+   "turnover": 19.3073
+  },
+  {
+   "code": "399673.SZ",
+   "ann": -1.4298,
+   "dd": -29.2179,
+   "sharpe": -0.0732,
+   "exposure": 15.705,
+   "turnover": 28.6346
+  }
+ ]
+}

@@ -1,0 +1,268 @@
+{
+ "event_study": {
+  "n_events": 391,
+  "n_low": 380,
+  "alpha_low_mean": 5.2702398560633785,
+  "win_low": 79.73684210526316,
+  "lag_mean": 13.790281329923273,
+  "lag_median": 12.0,
+  "lag_p90": 19.0,
+  "lag_max": 59,
+  "frac_lag_gt20": 0.0741687979539642,
+  "n_conf": 380,
+  "alpha_conf_mean": 0.7681316378660091,
+  "win_conf": 52.368421052631575
+ },
+ "backtest_legacy": [
+  {
+   "code": "000001.SH",
+   "entries": 106,
+   "ann": 2.4675,
+   "dd": -16.3531,
+   "sharpe": 0.3897,
+   "exposure": 12.7245,
+   "turnover": 19.867
+  },
+  {
+   "code": "000012.SH",
+   "entries": 0,
+   "ann": -0.0093,
+   "dd": 0.0,
+   "sharpe": -0.3055,
+   "exposure": 0.0,
+   "turnover": 0.0933
+  },
+  {
+   "code": "000015.SH",
+   "entries": 154,
+   "ann": 1.9339,
+   "dd": -18.3183,
+   "sharpe": 0.302,
+   "exposure": 16.4692,
+   "turnover": 28.8211
+  },
+  {
+   "code": "000016.SH",
+   "entries": 131,
+   "ann": 1.4503,
+   "dd": -14.2559,
+   "sharpe": 0.2309,
+   "exposure": 14.1001,
+   "turnover": 24.5306
+  },
+  {
+   "code": "000300.SH",
+   "entries": 118,
+   "ann": -0.2118,
+   "dd": -24.8953,
+   "sharpe": 0.008,
+   "exposure": 12.0749,
+   "turnover": 22.1055
+  },
+  {
+   "code": "000680.SH",
+   "entries": 9,
+   "ann": 4.3771,
+   "dd": -12.2786,
+   "sharpe": 0.5248,
+   "exposure": 6.4593,
+   "turnover": 11.1175
+  },
+  {
+   "code": "000688.SH",
+   "entries": 80,
+   "ann": 2.2848,
+   "dd": -25.6376,
+   "sharpe": 0.2708,
+   "exposure": 14.8509,
+   "turnover": 23.9245
+  },
+  {
+   "code": "000852.SH",
+   "entries": 115,
+   "ann": 7.1002,
+   "dd": -19.0398,
+   "sharpe": 0.7392,
+   "exposure": 14.1383,
+   "turnover": 21.5459
+  },
+  {
+   "code": "000905.SH",
+   "entries": 115,
+   "ann": 6.8408,
+   "dd": -8.5938,
+   "sharpe": 0.7993,
+   "exposure": 13.6798,
+   "turnover": 21.5459
+  },
+  {
+   "code": "000985.SH",
+   "entries": 105,
+   "ann": 3.074,
+   "dd": -15.2068,
+   "sharpe": 0.4365,
+   "exposure": 12.773,
+   "turnover": 21.2218
+  },
+  {
+   "code": "399006.SZ",
+   "entries": 140,
+   "ann": -1.5841,
+   "dd": -29.1849,
+   "sharpe": -0.127,
+   "exposure": 14.8643,
+   "turnover": 26.2095
+  },
+  {
+   "code": "399303.SZ",
+   "entries": 103,
+   "ann": 12.684,
+   "dd": -8.3438,
+   "sharpe": 1.2592,
+   "exposure": 13.5652,
+   "turnover": 19.3073
+  },
+  {
+   "code": "399673.SZ",
+   "entries": 153,
+   "ann": -1.4298,
+   "dd": -29.2179,
+   "sharpe": -0.0732,
+   "exposure": 15.705,
+   "turnover": 28.6346
+  }
+ ],
+ "backtest_causal": [
+  {
+   "code": "000001.SH",
+   "entries": 25,
+   "ann": -0.2333,
+   "dd": -12.0108,
+   "sharpe": -0.0858,
+   "exposure": 2.2163,
+   "turnover": 4.7569
+  },
+  {
+   "code": "000012.SH",
+   "entries": 0,
+   "ann": -0.0093,
+   "dd": 0.0,
+   "sharpe": -0.3055,
+   "exposure": 0.0,
+   "turnover": 0.0933
+  },
+  {
+   "code": "000015.SH",
+   "entries": 34,
+   "ann": -1.5567,
+   "dd": -15.4756,
+   "sharpe": -0.7222,
+   "exposure": 2.4455,
+   "turnover": 6.4358
+  },
+  {
+   "code": "000016.SH",
+   "entries": 23,
+   "ann": -0.0523,
+   "dd": -7.9666,
+   "sharpe": -0.011,
+   "exposure": 2.4073,
+   "turnover": 4.3838
+  },
+  {
+   "code": "000300.SH",
+   "entries": 21,
+   "ann": -0.7079,
+   "dd": -11.5195,
+   "sharpe": -0.415,
+   "exposure": 1.5667,
+   "turnover": 4.0107
+  },
+  {
+   "code": "000680.SH",
+   "entries": 2,
+   "ann": -1.2719,
+   "dd": -9.2194,
+   "sharpe": -0.1513,
+   "exposure": 3.11,
+   "turnover": 2.9257
+  },
+  {
+   "code": "000688.SH",
+   "entries": 18,
+   "ann": 1.4769,
+   "dd": -14.1101,
+   "sharpe": 0.2715,
+   "exposure": 3.5301,
+   "turnover": 5.4982
+  },
+  {
+   "code": "000852.SH",
+   "entries": 29,
+   "ann": -1.8691,
+   "dd": -21.2294,
+   "sharpe": -0.4572,
+   "exposure": 2.4455,
+   "turnover": 5.5031
+  },
+  {
+   "code": "000905.SH",
+   "entries": 29,
+   "ann": -1.0361,
+   "dd": -18.5412,
+   "sharpe": -0.3537,
+   "exposure": 2.4455,
+   "turnover": 5.5031
+  },
+  {
+   "code": "000985.SH",
+   "entries": 26,
+   "ann": -1.3834,
+   "dd": -20.4239,
+   "sharpe": -0.2187,
+   "exposure": 2.637,
+   "turnover": 5.3306
+  },
+  {
+   "code": "399006.SZ",
+   "entries": 30,
+   "ann": -1.7387,
+   "dd": -17.5233,
+   "sharpe": -0.5304,
+   "exposure": 2.2927,
+   "turnover": 5.6896
+  },
+  {
+   "code": "399303.SZ",
+   "entries": 29,
+   "ann": -0.2769,
+   "dd": -16.2312,
+   "sharpe": -0.0462,
+   "exposure": 2.5984,
+   "turnover": 5.5031
+  },
+  {
+   "code": "399673.SZ",
+   "entries": 37,
+   "ann": 1.6585,
+   "dd": -25.3553,
+   "sharpe": 0.2159,
+   "exposure": 3.3626,
+   "turnover": 6.9954
+  }
+ ],
+ "mean_legacy": {
+  "ann": 2.998274848532819,
+  "dd": -17.025053050013796,
+  "sharpe": 0.342670202292592,
+  "exposure": 12.415734135194922,
+  "turnover": 20.68648484719005
+ },
+ "mean_causal": {
+  "ann": -0.5384659162543696,
+  "dd": -14.58509159522002,
+  "sharpe": -0.21610532184805356,
+  "exposure": 2.389064689026786,
+  "turnover": 4.817618114989934
+ }
+}
